@@ -33,6 +33,16 @@ export type Collection = { slug: string; urlBase?: string; nb: Names; en: Names 
 /** En ekstra samling med egen fane (collections.extra). icon: ikonet i menyen på kontrollpanelet. */
 export type ExtraCollection = Collection & { tab: string; icon?: "doc" | "pages" | "media" | "user" };
 
+/** En egen side i admin (adminPages), med fane under Tilganger og lenke i menyene. */
+export type AdminPage = {
+	tab: string;
+	path: string;
+	icon: "doc" | "pages" | "media" | "user" | "calendar";
+	nb: string;
+	en: string;
+	roles: ("admin" | "innholdsansvarlig" | "innholdsmedarbeider" | "lesetilgang")[];
+};
+
 export type KitConfig = {
 	brand: {
 		name: string;
@@ -50,6 +60,8 @@ export type KitConfig = {
 	prefix: string;
 	email: { from: { email: string; name?: string } | null; company: string; wordmark: string };
 	collections: { articles: Collection; pages: Collection; extra: ExtraCollection[] };
+	adminPages: AdminPage[];
+	dashboardTexts: { nb: Record<string, unknown>; en: Record<string, unknown> };
 	contentLocale: string | null;
 	hiddenAdminPaths: string[];
 	vibeEditor: boolean;

@@ -1,5 +1,18 @@
 # Endringer
 
+## 1.7.0 – 3. des 2026
+
+Ingen endringer kreves i prosjektene. To nye, valgfrie innstillinger i `defineKit` (fra Trening For Deg, som går over
+til kit-en med denne versjonen):
+
+- **Egne sider i admin (`adminPages`):** et nettsted kan koble inn sine egne sider under `/admin/…` (f.eks. booking).
+  Hver side får en fane under Tilganger (super admin velger hvilke roller som ser den; `roles` gir standarden), en lenke
+  etter Medier både på kontrollpanelet og i EmDash-menyen (også på mobil), og kit-en sperrer siden for roller uten
+  fanen. Siden selv ligger i prosjektet og leser tilgangen fra `Astro.locals.kitAccess`. Nytt ikon: `calendar`.
+- **Egne tekster på kontrollpanelet (`dashboardTexts`):** `{ nb: { writeNew: "Skriv en nyhet", … }, en: { … } }` går
+  foran kit-ens tekster (nøklene står i `src/pages/admin/_i18n.ts`). `guide` kan være en liste med steg, der `{draft}`
+  byttes med tillegget om utkast for roller som ikke kan publisere.
+
 ## 1.6.2 – 3. des 2026
 
 Ingen endringer kreves i prosjektene.

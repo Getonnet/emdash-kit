@@ -12,12 +12,16 @@ type BaseTab = "oversikt" | "artikler" | "sider" | "medier" | "brukere" | "innst
 export type Tab = BaseTab | (string & {});
 const EXTRA = kit.collections.extra ?? [];
 const EXTRA_TABS: Tab[] = EXTRA.map((c) => c.tab);
+// Prosjektets egne sider i admin (adminPages, f.eks. booking): fanene kommer etter Medier
+const PAGES = kit.adminPages ?? [];
+const PAGE_TABS: Tab[] = PAGES.map((p) => p.tab);
+const pageTabsFor = (role: string): Tab[] => PAGES.filter((p) => (p.roles as string[]).includes(role)).map((p) => p.tab);
 
 export const ROLES: Role[] = ["superadmin", "admin", "innholdsansvarlig", "innholdsmedarbeider", "lesetilgang"];
 // Fanene super admin kan slå av og på for de andre rollene («tilganger» er bare for super admin).
 // Vibe Editor-fanene finnes bare når Vibe Editor er slått på (defineKit({ vibeEditor }))
 const VIBE_TABS: Tab[] = ["vibe", "vibeinnstillinger"];
-export const TABS: Tab[] = (["oversikt", "artikler", ...EXTRA_TABS, "sider", "medier", "brukere", "innstillinger", "vibe", "vibeinnstillinger"] as Tab[]).filter(
+export const TABS: Tab[] = (["oversikt", "artikler", ...EXTRA_TABS, "sider", "medier", ...PAGE_TABS, "brukere", "innstillinger", "vibe", "vibeinnstillinger"] as Tab[]).filter(
 	(t) => kit.vibeEditor || !VIBE_TABS.includes(t),
 );
 
@@ -29,10 +33,10 @@ export const LEVEL: Record<Role, number> = { superadmin: 50, admin: 50, innholds
 // Vibe Editor-innstillinger og Innstillinger er bare for super admin, til de slås på her.
 const withVibe = (tabs: Tab[]) => tabs.filter((t) => TABS.includes(t));
 export const DEFAULT_TABS: Record<Exclude<Role, "superadmin">, Tab[]> = {
-	admin: withVibe(["oversikt", "artikler", ...EXTRA_TABS, "sider", "medier", "brukere", "vibe"]),
-	innholdsansvarlig: withVibe(["oversikt", "artikler", ...EXTRA_TABS, "sider", "medier", "vibe"]),
-	innholdsmedarbeider: ["oversikt", "artikler", ...EXTRA_TABS, "sider", "medier"],
-	lesetilgang: ["oversikt"],
+	admin: withVibe(["oversikt", "artikler", ...EXTRA_TABS, "sider", "medier", ...pageTabsFor("admin"), "brukere", "vibe"]),
+	innholdsansvarlig: withVibe(["oversikt", "artikler", ...EXTRA_TABS, "sider", "medier", ...pageTabsFor("innholdsansvarlig"), "vibe"]),
+	innholdsmedarbeider: ["oversikt", "artikler", ...EXTRA_TABS, "sider", "medier", ...pageTabsFor("innholdsmedarbeider")],
+	lesetilgang: ["oversikt", ...pageTabsFor("lesetilgang")],
 };
 
 // Hvor fanene bor: stier som sperres når fanen ikke er tillatt (verktøyet sperres i middleware, se VIBE_CLIENT)
@@ -48,6 +52,7 @@ export const TAB_PATHS: Record<Tab, string[]> = {
 	// Utvidelser (installerte plugins og versjonene deres) hører til Tilganger: bare for super admin
 	tilganger: ["/admin/tilganger", "/_emdash/admin/plugins-manager"],
 	...Object.fromEntries(EXTRA.map((c) => [c.tab, [`/_emdash/admin/content/${c.slug}`]])),
+	...Object.fromEntries(PAGES.map((p) => [p.tab, [p.path]])),
 };
 
 export const VIEW_AS_COOKIE = names.viewAsCookie;

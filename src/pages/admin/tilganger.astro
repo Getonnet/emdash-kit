@@ -40,6 +40,8 @@ const TAB_LABELS: Record<Tab, string> = {
 	brukere: t.users, innstillinger: t.settings, vibe: "Vibe Editor", vibeinnstillinger: t.vibeSettings, tilganger: t.tilganger,
 	// Ekstra samlinger (collections.extra): fanen heter som samlingen
 	...Object.fromEntries((kit.collections.extra ?? []).map((c) => [c.tab, c[lang].plural])),
+	// Prosjektets egne sider i admin (adminPages)
+	...Object.fromEntries((kit.adminPages ?? []).map((p) => [p.tab, p[lang]])),
 };
 // Forklaring under fanenavnet der det trengs
 const TAB_HINT: Partial<Record<Tab, string>> = nb

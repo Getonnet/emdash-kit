@@ -3,7 +3,7 @@
 Felles EmDash-oppsett for GetOnNet-prosjekter. Samme kontrollpanel og admin som AESTO og Trening For Deg, men som
 én pakke: hvert prosjekt setter bare sine egne farger, navn og samlinger, og får forbedringer automatisk.
 
-Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [attitude-tattoo](https://github.com/Getonnet/attitude-tattoo) (mørk modus, ekstra samling, e-post med logo), [borsball-landing](https://github.com/Getonnet/borsball-landing) og [magicofnorway-forside](https://github.com/Getonnet/magicofnorway-forside).
+Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [attitude-tattoo](https://github.com/Getonnet/attitude-tattoo) (mørk modus, ekstra samling, e-post med logo), [borsball-landing](https://github.com/Getonnet/borsball-landing), [magicofnorway-forside](https://github.com/Getonnet/magicofnorway-forside) og [trening-for-deg](https://github.com/Getonnet/trening-for-deg) (booking som egen side i admin).
 
 **Kom i gang:** [How-to (PDF, 7 sider)](docs/emdash-kit-how-to.pdf) – ferdige prompter (også for å gjøre et statisk nettsted om til EmDash), hva hvert nettsted setter selv (farger, logo, skrift, egne tilpasninger), sjekkliste, do's and don'ts og skjermbilder. Kilden ligger i `docs/how-to-kilde/`.
 
@@ -75,6 +75,9 @@ const kit = defineKit({
 	translations: "./translations/emdash-nb.json", // valgfritt: egne/overstyrte oversettelser
 	extraHiddenAdminPaths: ["/settings/email"], // valgfritt: skjul flere EmDash-sider (i tillegg til standardlisten)
 	vibeEditor: true, // false: uten Vibe Editor (følger med kit-en fra 1.5.0)
+	// Fra 1.7.0, valgfrie: egne sider i admin (se «Egne sider i admin» under), og egne tekster på kontrollpanelet
+	// adminPages: [{ tab: "booking", path: "/admin/booking", icon: "calendar", nb: "Booking", en: "Booking", roles: ["admin", "innholdsansvarlig"] }],
+	// dashboardTexts: { nb: { writeNew: "Skriv en nyhet", guide: ["Klikk <b>Skriv en nyhet</b>.", "…", "Klikk <b>Publiser</b>{draft}."] }, en: { … } },
 	// Fra 1.3.0, valgfrie (standardverdiene vises):
 	images: { maxSize: 2560, quality: 0.82 }, // false: ingen komprimering ved opplasting
 	scripts: true, // false: ingen felt for egne skript under Innstillinger → SEO
@@ -117,6 +120,23 @@ import type { KitHooks } from "@getonnet/emdash-kit/config";
 
 // Navn på sidene i «Mest besøkt» på kontrollpanelet (stien uten / til slutt, "/" for forsiden)
 export const pageName: KitHooks["pageName"] = (path, lang) => (path === "/" ? (lang === "en" ? "Home page" : "Forsiden") : undefined);
+```
+
+### Egne sider i admin
+
+Har nettstedet en egen side i admin (f.eks. booking), legges den i prosjektet (`src/pages/admin/booking.astro`) og
+kobles inn med `adminPages`. Kit-en gir den en fane under Tilganger, en lenke etter Medier i begge menyene, og sperrer
+den (og sender til `/admin`) for roller uten fanen. `roles` er rollene som har fanen før super admin endrer noe;
+super admin har alltid alle. Ikoner: `doc`, `pages`, `media`, `user`, `calendar`.
+
+Siden og API-ene den bruker sjekker tilgangen selv (kit-ens middleware sperrer bare stiene under `/admin`):
+
+```astro
+---
+const access = (Astro.locals as any).kitAccess;
+if (!Astro.locals.user) return Astro.redirect("/_emdash/admin/login?redirect=%2Fadmin%2Fbooking");
+if (!access?.tabs.includes("booking")) return Astro.redirect("/admin");
+---
 ```
 
 ## Oppdateringer
@@ -188,7 +208,7 @@ engelske. Legg nye oversettelser i `translations/emdash-nb.json` her, og slipp e
 - `translations/emdash-nb.json` – oversettelsene
 - `src/config.ts` – oppsettet på nettstedet, med avledede navn (tabeller, cookies, CSS-variabler `--ek-*`)
 - `src/middleware.ts` – EmDash-admin, roller, utlogging, hoveddomene, HSTS
-- `src/roller.ts`, `src/besok.ts`, `src/innstillinger.ts` – roller/faner, besøk, innstillinger (D1)
+- `src/roller.ts` (også fanene til `adminPages`), `src/besok.ts`, `src/innstillinger.ts` – roller/faner, besøk, innstillinger (D1)
 - `src/pages/admin/` – kontrollpanelet og Tilganger; `src/components/AdminSidebar.astro` – menyen der
 - `src/pages/api/` – `besok`, `innstillinger`, `tilganger`, `epostleverandor`
 - `src/email-plugin.ts` – e-post med prosjektets profil

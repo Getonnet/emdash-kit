@@ -211,3 +211,22 @@ export const dict = {
 		days: (c: number) => n(c, "{n} day", "{n} days"),
 	},
 };
+
+// Prosjektets egne tekster (defineKit({ dashboardTexts: { nb: {…}, en: {…} } })) går foran kit-ens.
+// Tekst erstatter tekst. «guide» kan være en liste med steg; «{draft}» i et steg byttes med tillegget om utkast
+// for roller som ikke kan publisere (som i kit-ens egen veiledning).
+const DRAFT = {
+	nb: ", eller lagre som utkast, så publiserer en redaktør den",
+	en: " – or save it as a draft and an editor will publish it",
+};
+for (const lang of ["nb", "en"] as const) {
+	const own = (kit.dashboardTexts?.[lang] ?? {}) as Record<string, unknown>;
+	const target = dict[lang] as Record<string, unknown>;
+	for (const [key, value] of Object.entries(own)) {
+		if (!(key in target)) continue;
+		if (key === "guide" && Array.isArray(value)) {
+			const steps = value.map(String);
+			target.guide = (canPublish: boolean) => steps.map((s) => s.replace("{draft}", canPublish ? "" : DRAFT[lang]));
+		} else if (typeof value === "string" && typeof target[key] === "string") target[key] = value;
+	}
+}

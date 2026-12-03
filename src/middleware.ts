@@ -240,6 +240,12 @@ const fixTitle = () => {
 	if (next !== document.title) document.title = next;
 };
 
+// Ikonene til adminPages i EmDash-menyen (samme som på kontrollpanelet)
+const PAGE_ICONS = {
+	calendar: '<path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"/>',
+	user: '<path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/>',
+};
+
 // Rydd opp etter at React har tegnet: skjul tomme menygrupper og bytt EmDash-navnet/-ikonet med prosjektets
 const tidy = () => {
 	fixTitle();
@@ -276,6 +282,32 @@ const tidy = () => {
 			(l) => l !== vibe && !l.hasAttribute("aria-current") && !l.hasAttribute("data-active"),
 		);
 		if (!here && plain && vibe.className !== plain.className) vibe.className = plain.className;
+	}
+	// Prosjektets egne sider i admin (adminPages, f.eks. booking): lenker etter Medier, for rollene som har fanen
+	const media = sidebar?.querySelector('a[data-sidebar=menu-button][href^="${ADMIN}/media"]');
+	let after = media?.closest("li") || media;
+	for (const page of window.__ekUser?.pages ?? []) {
+		if (!after) break;
+		let link = sidebar.querySelector('[data-ek-page="' + page.tab + '"]');
+		if (!link) {
+			const copy = after.cloneNode(true);
+			link = copy.matches("a") ? copy : copy.querySelector("a");
+			link.setAttribute("href", page.path);
+			link.setAttribute("data-ek-page", page.tab);
+			link.removeAttribute("aria-current");
+			link.removeAttribute("data-active");
+			const label = [...link.querySelectorAll("*")].find((e) => !e.children.length && e.textContent.trim());
+			if (label) label.textContent = page.label;
+			const svg = link.querySelector("svg");
+			if (svg && PAGE_ICONS[page.icon]) { svg.setAttribute("viewBox", "0 0 256 256"); svg.innerHTML = PAGE_ICONS[page.icon]; }
+			after.after(copy);
+		}
+		// Kopien arver stilen til Medier: bruk stilen til et vanlig menypunkt (siden ligger utenfor EmDash, så den er aldri aktiv her)
+		const plain = [...sidebar.querySelectorAll("a[data-sidebar=menu-button]")].find(
+			(l) => !l.hasAttribute("data-ek") && !l.hasAttribute("data-ek-page") && !l.hasAttribute("aria-current") && !l.hasAttribute("data-active"),
+		);
+		if (plain && link.className !== plain.className) link.className = plain.className;
+		after = link.closest("li") || link;
 	}
 	// Tilganger (roller og faner) bare for super admin: egen lenke etter Vibe Editor/Innstillinger
 	const anchor = sidebar?.querySelector("[data-ek=vibe]") || settings;
@@ -975,6 +1007,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
 					// Uten passord ennå (src/passord.ts): siden sender brukeren til Sikkerhet
 					needsPassword: !(await hasPassword(user.id).catch(() => true)),
 					viewAs: access?.viewAs ? roleNames[access.viewAs] : null,
+					// Prosjektets egne sider i admin som rollen har fanen til (lenker i menyen)
+					pages: (kit.adminPages ?? [])
+						.filter((p) => access?.tabs.includes(p.tab))
+						.map((p) => ({ tab: p.tab, path: p.path, icon: p.icon, label: nb ? p.nb : p.en })),
 					t: texts,
 				}
 			: null;

@@ -101,6 +101,14 @@ const DEFAULTS = {
 		// { slug: "artister", tab: "artister", urlBase: "/artist/", icon: "user", nb: {…}, en: {…} }
 		extra: [],
 	},
+	// Prosjektets egne sider i admin (f.eks. booking), med egen fane under Tilganger og lenke i begge menyene.
+	// Siden selv ligger i prosjektet (src/pages/admin/<navn>.astro); kit-en sperrer den for roller uten fanen.
+	// { tab: "booking", path: "/admin/booking", icon: "calendar", nb: "Booking", en: "Booking", roles: ["admin", "innholdsansvarlig"] }
+	// roles: rollene som har fanen før super admin endrer noe under Tilganger (super admin har alltid alle).
+	adminPages: [],
+	// Egne tekster på kontrollpanelet (/admin), som går foran kit-ens: { nb: { writeNew: "Skriv en nyhet" }, en: {…} }.
+	// Nøklene står i src/pages/admin/_i18n.ts.
+	dashboardTexts: { nb: {}, en: {} },
 	// Språket innholdet listes på i kontrollpanelet når samlingene har oversettelser (f.eks. "nb"); null = alle
 	contentLocale: null,
 	// Menypunkter i EmDash som skjules (sti under /_emdash/admin). Erstatter hele listen; bruk
@@ -152,6 +160,20 @@ export function defineKit(options = {}) {
 		c.tab = c.tab || c.slug;
 		if (!/^[a-z][a-z0-9_-]{1,30}$/.test(c.tab) || TAB_IDS.includes(c.tab)) throw new Error(`[emdash-kit] collections.extra: ugyldig eller opptatt fane «${c.tab}»`);
 	}
+	if (!Array.isArray(config.adminPages)) throw new Error("[emdash-kit] adminPages må være en liste");
+	const ROLE_IDS = ["admin", "innholdsansvarlig", "innholdsmedarbeider", "lesetilgang"];
+	const ICON_IDS = ["doc", "pages", "media", "user", "calendar"];
+	const usedTabs = new Set([...TAB_IDS, ...config.collections.extra.map((c) => c.tab)]);
+	config.adminPages = config.adminPages.map((pg) => {
+		const page = { icon: "doc", roles: [], ...pg };
+		if (!/^[a-z][a-z0-9_-]{1,30}$/.test(page.tab ?? "") || usedTabs.has(page.tab)) throw new Error(`[emdash-kit] adminPages: ugyldig eller opptatt fane «${page.tab}»`);
+		usedTabs.add(page.tab);
+		if (!/^\/admin\/[a-z0-9][a-z0-9/_-]*$/.test(page.path ?? "") || page.path.startsWith("/admin/tilganger")) throw new Error(`[emdash-kit] adminPages «${page.tab}»: path må ligge under /admin/ (fikk «${page.path}»)`);
+		if (typeof page.nb !== "string" || !page.nb || typeof page.en !== "string" || !page.en) throw new Error(`[emdash-kit] adminPages «${page.tab}» trenger nb og en (navnet i menyen)`);
+		if (!ICON_IDS.includes(page.icon)) throw new Error(`[emdash-kit] adminPages «${page.tab}»: icon må være ${ICON_IDS.join(", ")}`);
+		if (!Array.isArray(page.roles) || page.roles.some((r) => !ROLE_IDS.includes(r))) throw new Error(`[emdash-kit] adminPages «${page.tab}»: roles må være noen av ${ROLE_IDS.join(", ")}`);
+		return page;
+	});
 	if (!["light", "dark"].includes(config.brand.mode)) throw new Error(`[emdash-kit] brand.mode må være "light" eller "dark" (fikk «${config.brand.mode}»)`);
 	if (!config.brand.colors.shadow) config.brand.colors.shadow = config.brand.mode === "dark" ? "#000000" : config.brand.colors.ink;
 	config.hiddenAdminPaths = [...new Set([...(config.hiddenAdminPaths ?? []), ...(config.extraHiddenAdminPaths ?? [])])];
