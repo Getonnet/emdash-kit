@@ -101,7 +101,7 @@ td{padding:4.5px 7px;border-bottom:1px solid var(--line);vertical-align:top}
 <section class="page">
 	<div class="kicker">Each site, its own look</div>
 	<h2>Same kit, different design</h2>
-	<p class="lead" style="font-size:10.5pt;margin-bottom:5mm">Every site runs the exact same kit code. What makes them look different is <b>one config per site</b>: <code>web/astro.config.mjs → defineKit({ … })</code>. Change the colours there, deploy, and the dashboard, Tilganger, the EmDash admin and the emails all follow.</p>
+	<p class="lead" style="font-size:10.5pt;margin-bottom:5mm">Every site runs the exact same kit code. What makes them look different is <b>one config per site</b>: <code>astro.config.mjs → defineKit({ … })</code> (in <code>web/</code> for getonnet-emdash). Change the colours there, deploy, and the dashboard, Tilganger, the EmDash admin and the emails all follow.</p>
 
 	<span class="tag aes">AESTO colours · same kit</span>
 	<img class="shot" src="img/aesto-desktop.png" alt="Dashboard in AESTO colours">
@@ -124,7 +124,7 @@ td{padding:4.5px 7px;border-bottom:1px solid var(--line);vertical-align:top}
 	<h2>What a site sets in <code style="font-size:16pt">defineKit</code></h2>
 	<div class="two-col">
 		<div>
-<pre class="code"><span class="c">// web/astro.config.mjs (one per site)</span>
+<pre class="code"><span class="c">// astro.config.mjs (one per site)</span>
 const kit = defineKit({
   brand: {
     name: <span class="r">"GetOnNet"</span>,
@@ -348,16 +348,16 @@ then push (it deploys itself).</pre>
 
 	<h2 style="margin-top:5mm">Good to know</h2>
 	<div class="callout"><b>A site looks wrong after changing colours?</b> Check that every token is set (missing ones fall back to the kit's blue default) and that <span class="tok">accentText</span> is readable on <span class="tok">accent</span>.</div>
-	<div class="callout"><b>Site returns 503 after an EmDash update?</b> The database migration got cut off and left its lock behind. Wait a few minutes, then ask Claude to "release the stale EmDash migration lock". The steps are in web/README.md → Databasemigreringer.</div>
+	<div class="callout"><b>Site returns 503 after an EmDash update?</b> The database migration got cut off and left its lock behind. Wait a few minutes, then ask Claude to "release the stale EmDash migration lock". The steps are in getonnet-emdash's web/README.md → Databasemigreringer.</div>
 	<div class="callout"><b>Admin looks half English?</b> The kit makes Norwegian the default. Each user can switch under Innstillinger → Språk.</div>
 	<div class="callout"><b>A kit change didn't show up?</b> Check that it was <b>tagged with <code>-a</code></b> (not only pushed) and that the tag isn't a new major version. Then run "Oppdater EmDash" by hand.</div>
 
 	<h3 style="margin-top:3mm">Where things are</h3>
 	<table>
 		<tr><td style="width:34%"><b>Shared kit</b></td><td>github.com/Getonnet/emdash-kit · local: C:\Users\geton\emdash-kit</td></tr>
-		<tr><td><b>A site's look and settings</b></td><td><code>web/astro.config.mjs → defineKit({ … })</code></td></tr>
-		<tr><td><b>A site's fonts</b></td><td><code>web/public/assets/css/admin-fonts.css</code> (set as <code>fontsCss</code>)</td></tr>
-		<tr><td><b>A site's custom hooks</b></td><td><code>web/src/emdash-kit.ts</code> (e.g. page names on the dashboard)</td></tr>
+		<tr><td><b>A site's look and settings</b></td><td><code>astro.config.mjs → defineKit({ … })</code> (getonnet-emdash: in <code>web/</code>)</td></tr>
+		<tr><td><b>A site's fonts</b></td><td>The CSS file <code>fontsCss</code> points to, under <code>public/</code></td></tr>
+		<tr><td><b>A site's custom hooks</b></td><td><code>src/emdash-kit.ts</code> (e.g. page names on the dashboard)</td></tr>
 		<tr><td><b>Tracking (GTM) · SEO defaults</b></td><td><code>/_emdash/admin</code> → Innstillinger → SEO (administrators)</td></tr>
 		<tr><td><b>Deploy / daily update</b></td><td><code>.github/workflows/deploy.yml</code> · <code>oppdater-emdash.yml</code> · mal: kit <code>maler/</code></td></tr>
 		<tr><td><b>Sites on the kit</b></td><td>getonnet-emdash · attitude-tattoo · borsball-landing · magicofnorway-forside</td></tr>
