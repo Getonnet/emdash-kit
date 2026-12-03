@@ -37,7 +37,7 @@ export const dict = {
 			50: "Administrator",
 		} as Record<number, string>,
 		// Rollene under Tilganger (src/roller.ts)
-		roleNames: { superadmin: "Super admin", admin: "Administrator", innholdsansvarlig: "Innholdsansvarlig", innholdsmedarbeider: "Innholdsmedarbeider", lesetilgang: "Lesetilgang" } as Record<string, string>,
+		roleNames: { superadmin: "Superadmin", admin: "Administrator", innholdsansvarlig: "Innholdsansvarlig", innholdsmedarbeider: "Innholdsmedarbeider", lesetilgang: "Lesetilgang" } as Record<string, string>,
 		tilganger: "Tilganger",
 		plugins: "Utvidelser",
 		security: "Passord og sikkerhet",
@@ -106,7 +106,7 @@ export const dict = {
 			`Klikk <b>Publiser</b>${canPublish ? "" : ", eller lagre som utkast, så publiserer en redaktør den"}.`,
 		],
 		guideNote:
-			"Du logger inn med passnøkkel (Windows Hello, Face ID eller Touch ID). Nye brukere inviteres av en administrator under <b>Brukere</b>.",
+			"Du logger inn med e-postadressen din og passordet ditt. Nye brukere inviteres av en administrator under <b>Brukere</b>.",
 		back: "Tilbake til oversikten",
 		days: (c: number) => n(c, "{n} dag", "{n} dager"),
 	},
@@ -206,7 +206,7 @@ export const dict = {
 			`Click <b>Publish</b>${canPublish ? "" : " – or save it as a draft and an editor will publish it"}.`,
 		],
 		guideNote:
-			"You sign in with a passkey (Windows Hello, Face ID or Touch ID). New users are invited by an administrator under <b>Users</b>.",
+			"You sign in with your email address and password. New users are invited by an administrator under <b>Users</b>.",
 		back: "Back to the overview",
 		days: (c: number) => n(c, "{n} day", "{n} days"),
 	},

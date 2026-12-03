@@ -959,7 +959,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		const tabLinks = hiddenTabs.map((p) => `a[href^="${p}"]`);
 		const tabCss = tabLinks.length ? `<style>${tabLinks.join(",")},${tabLinks.map((l) => `li:has(> ${l})`).join(",")}{display:none!important}</style>` : "";
 		const roleNames: Record<string, string> = nb
-			? { superadmin: "Super admin", admin: "Administrator", innholdsansvarlig: "Innholdsansvarlig", innholdsmedarbeider: "Innholdsmedarbeider", lesetilgang: "Lesetilgang" }
+			? { superadmin: "Superadmin", admin: "Administrator", innholdsansvarlig: "Innholdsansvarlig", innholdsmedarbeider: "Innholdsmedarbeider", lesetilgang: "Lesetilgang" }
 			: { superadmin: "Super admin", admin: "Administrator", innholdsansvarlig: "Content manager", innholdsmedarbeider: "Content staff", lesetilgang: "Read only" };
 		const texts = nb
 			? { tilganger: "Tilganger", plugins: "Utvidelser", security: "Passord og sikkerhet", viewingAs: "Du ser siden som {role}", exitViewAs: "Avslutt «Se som»" }

@@ -1,5 +1,19 @@
 # Endringer
 
+## 1.6.1 – 3. des 2026
+
+Ingen endringer kreves i prosjektene.
+
+- **Riktig tekst i veiledningen på kontrollpanelet:** «Du logger inn med e-postadressen din og passordet ditt» i stedet
+  for passnøkkel (også på engelsk).
+- **«Superadmin» i ett ord** i rollenavnene og på Tilganger.
+- **Uten utropstegn** i «Velkommen til {siteName}».
+- **Gjennomlest norsk admin:** rundt 45 oversettelser rettet (bestemt form i feilmeldinger som «Kunne ikke hente menyen»,
+  «slugen», «widgeter» og «API-tokener» likt overalt, manglende punktum og komma, stive formuleringer).
+- **E-post:** flyttet nettsted ber om innlogging med e-post og passord i stedet for passnøkkel, og bedre tekst i
+  test-e-posten.
+- README: «superadmin» i ett ord.
+
 ## 1.6.0 – 24. nov 2026
 
 Ingen endringer kreves i prosjektene. Alt fra 1.6.0-beta.1 til beta.3 (under) er med. Viktig for kundene:

@@ -54,12 +54,12 @@ const NORSK: [RegExp, string][] = [
 	[/(.+?) is now at (.+?)\. Sign in there from now on\./g, "$1 ligger nå på $2. Logg inn der fra nå av."],
 	[/Open the sign-in page at the new address:/g, "Åpne innloggingssiden på den nye adressen:"],
 	[/Go to sign-in/g, "Gå til innlogging"],
-	[/Passkeys from the old address don't work there\. Sign in with an email link, then add a passkey in Security settings\./g, "Passnøkler fra den gamle adressen fungerer ikke der. Logg inn med en e-postlenke, og legg deretter til en passnøkkel i sikkerhetsinnstillingene."],
+	[/Passkeys from the old address don't work there\. Sign in with an email link, then add a passkey in Security settings\./g, "Logg inn med e-postadressen og passordet ditt, som før."],
 	// Test-e-post fra Innstillinger → E-post
 	[/Test email from (.+?)(?=$|\n|<)/gm, "Test-e-post fra $1"],
 	[/\bTest Email\b/g, "Test-e-post"],
 	[/This is a test email from /g, "Dette er en test-e-post fra "],
-	[/If you received this, your email provider is working correctly\./g, "Når du har fått denne, fungerer e-posten som den skal."],
+	[/If you received this, your email provider is working correctly\./g, "Får du denne e-posten, fungerer e-postoppsettet som det skal."],
 	[/\s*Sent via the EmDash email pipeline\.\s*/g, ""],
 ];
 

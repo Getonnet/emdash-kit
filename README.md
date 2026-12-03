@@ -11,7 +11,7 @@ Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash) og [at
 
 - **Kontrollpanel** på `/admin`: hilsen, snarveier etter rollen, besøksgraf med periodevelger, mest besøkte side,
   artiklene med besøk og status, og en veiledning. Norsk og engelsk.
-- **Roller og tilganger** på `/admin/tilganger`: super admin, administrator, innholdsansvarlig, innholdsmedarbeider og
+- **Roller og tilganger** på `/admin/tilganger`: superadmin, administrator, innholdsansvarlig, innholdsmedarbeider og
   lesetilgang, hvilke faner hver rolle ser, og «se som» en annen rolle.
 - **EmDash-admin i prosjektets farger og skrift**: alltid lys (eller mørk, `brand.mode`) modus, ingen toppbar, brukeren med Logg ut nederst, Vibe
   Editor og Tilganger i menyen, skjulte menypunkter, navnet EmDash byttet med prosjektets, og riktig logo også i
@@ -23,7 +23,7 @@ Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash) og [at
   passordet byttes under Innstillinger → Sikkerhet. Passordene lagres som PBKDF2-SHA256 i `<prefix>_passwords`;
   5 feil forsøk per e-post (30 per IP) på 15 minutter stenger innloggingen i 15 minutter. «Sist innlogget» under
   Brukere viser innloggingene med passord. En administrator kan sende «Send gjenopprettingslenke» under Brukere.
-- **Utvidelser** (bare super admin): installerte plugins med versjon, også kit-ens egne («emdash-kit · …» viser
+- **Utvidelser** (bare superadmin): installerte plugins med versjon, også kit-ens egne («emdash-kit · …» viser
   kit-versjonen), i menyen etter Tilganger.
 - **Automatisk utlogging ved midnatt** (norsk tid), med bryter under Innstillinger → Sikkerhet.
 - **Bryter for automatisk oppdatering** under Innstillinger → Sikkerhet: slår av den daglige oppdateringen kl. 09.00.
