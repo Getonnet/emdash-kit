@@ -75,7 +75,7 @@ td{padding:4.5px 7px;border-bottom:1px solid var(--line);vertical-align:top}
 <section class="page">
 	<div class="hero">
 		<div class="wordmark">GETONNET</div>
-		<div class="kicker">How-to · December 2026 · kit 1.6</div>
+		<div class="kicker">How-to · December 2026 · kit 1.8</div>
 		<h1>emdash-kit</h1>
 		<p class="lead" style="margin-top:3mm">One shared EmDash setup for every client site. Improve it once, and every site gets it the next morning at 09:00, while each site keeps <b>its own colours, logo, fonts and custom code</b>.</p>
 		<div class="flow">
@@ -156,8 +156,8 @@ const kit = defineKit({
 				<tr><td><b>Dark admin · more collections</b></td><td><code>brand.mode: "dark"</code> · <code>collections.extra</code> <span class="new">1.2</span></td></tr>
 				<tr><td><b>Image upload</b></td><td><code>images</code>: max size and quality, or <code>false</code> <span class="new">1.3</span></td></tr>
 				<tr><td><b>Tracking scripts</b></td><td><code>scripts</code>: GTM etc. under Innstillinger → SEO, or <code>false</code> <span class="new">1.3</span></td></tr>
-				<tr><td><b>Collection names</b></td><td><code>collections</code>: slug, URL, nb/en names</td></tr>
-				<tr><td><b>Emails</b></td><td><code>email</code>: sender, company line, wordmark</td></tr>
+				<tr><td><b>SEO check</b></td><td><code>seo</code>: SEO and AI scores in the editor <span class="new">1.8</span></td></tr>
+				<tr><td><b>Names · emails</b></td><td><code>collections</code>: slug, URL, nb/en · <code>email</code>: sender, wordmark</td></tr>
 				<tr><td><b>The website itself</b></td><td>Pages, templates, 404: in the site's <code>src/</code>, never in the kit</td></tr>
 			</table>
 		</div>
@@ -362,7 +362,7 @@ then push (it deploys itself).</pre>
 		<tr><td><b>Deploy / daily update</b></td><td><code>.github/workflows/deploy.yml</code> · <code>oppdater-emdash.yml</code> · template: kit <code>maler/</code></td></tr>
 		<tr><td><b>Sites on the kit</b></td><td>getonnet-emdash · attitude-tattoo · borsball-landing · magicofnorway-forside</td></tr>
 	</table>
-	<div class="foot"><span>emdash-kit 1.6.2 · EmDash 1.5 · Astro 7.3 · Cloudflare Workers (D1, R2) · GetOnNet AS</span><span>7 / 7</span></div>
+	<div class="foot"><span>emdash-kit 1.8.0 · EmDash 1.7 · Astro 7.3 · Cloudflare Workers (D1, R2) · GetOnNet AS</span><span>7 / 7</span></div>
 </section>
 </body>
 </html>

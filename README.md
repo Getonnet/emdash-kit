@@ -38,6 +38,9 @@ Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [atti
 - **SEO**: EmDash sine egne SEO-innstillinger (Innstillinger → SEO: tittelskille, standard delingsbilde, robots.txt,
   Google/Bing-verifisering) er synlige. SEO-feltene per side kommer fra samlingene (`"supports": [..., "seo"]`) og
   sidemalene (`getSeoMeta` og `<EmDashHead>`), se under.
+- **SEO-sjekk i editoren**: et panel i sidefeltet når man redigerer en side eller artikkel, med SEO-score og
+  AI-synlighet, forhåndsvisning i Google (PC og mobil), fokusord, overskrifter, bilder, lenker, like titler, kort svar,
+  FAQ, schema-type og forfatter. Administratorer kan legge til feltene med én knapp. `seo`
 - **Vibe Editor** følger med (installeres sammen med kit-en) og er koblet inn. Vises også for dem som logger inn via `/admin`.
 
 Det som er spesielt for nettstedet (sidene, malene, artikkelsidene, 404-siden osv.) ligger i prosjektet.
@@ -81,6 +84,8 @@ const kit = defineKit({
 	// Fra 1.3.0, valgfrie (standardverdiene vises):
 	images: { maxSize: 2560, quality: 0.82 }, // false: ingen komprimering ved opplasting
 	scripts: true, // false: ingen felt for egne skript under Innstillinger → SEO
+	// Fra 1.8.0, valgfritt: SEO-sjekk i editoren (se «SEO-sjekk i editoren» under)
+	// seo: { domain: "kunde.no", places: ["Oslo", "Norge"] },
 	// Fra 1.2.0, alle valgfrie:
 	// brand.mode: "dark", brand.headingWeight: 600
 	// collections.extra: [{ slug: "artister", tab: "artister", urlBase: "/artist/", icon: "user", nb: {…}, en: {…} }]
@@ -189,6 +194,79 @@ eget samtykkebanner, så legg det inn sammen med skriptet (f.eks. Cookiebot elle
 
 Bilder: originalene fra mediebiblioteket får 30 dagers hurtigbuffer. Komprimeringen skjer ved opplasting i
 EmDash-admin (filvelger og dra-og-slipp); bilder lastet opp før 1.3.0, eller via Vibe Editor, endres ikke.
+
+## SEO-sjekk i editoren
+
+Fra 1.8.0 (laget av Tor for Attitude Tattoo Studio). Slås på med `seo` i `defineKit`, og vises da i sidefeltet når
+man redigerer artikler og sider. Sjekkene er veiledende og endrer ingenting på siden.
+
+```js
+seo: {
+	domain: "kunde.no", // hoveddomenet; tomt = adressen admin vises på
+	hosts: ["kunde.getonnet.cloud"], // andre adresser som også er nettstedet (interne lenker, kanonisk URL)
+	places: ["Oslo", "Norge"], // steder som teller som konkrete fakta i teksten (standard: Norge, Norway)
+	collections: ["artikler", "sider"], // standard: artikler og sider
+	// eller per samling: { artikler: {}, sider: { schemaTypes: ["WebPage", "FAQPage", "Service"], path: "/" }, artister: { author: false } }
+	people: { collection: "artister", shortField: "kortnavn" }, // valgfritt: personene på nettstedet (forfattere)
+	callToAction: "Bestill time i dag", // eksempelet i tipsene om metabeskrivelse
+	defaultLocale: "nb",
+	hooks: "./src/seo-sjekk.ts", // valgfritt, se under
+},
+```
+
+`seo: true` gir standardene. `path` er adressen foran sluggen (standard: `urlBase`, `/` for sider). Schema-typene
+er standard `Article`, `BlogPosting`, `NewsArticle`, `FAQPage` for artikler og `WebPage`, `FAQPage`, `Service` for sider.
+
+**Feltene.** Sjekkene bruker disse feltene på samlingen. Mangler de, viser panelet en knapp «Legg til feltene» for
+administratorer, som legger dem til (bare nye, valgfrie felt; ingenting endres eller slettes):
+
+| Felt | Type | Brukes til |
+|---|---|---|
+| `fokusord`, `fokusord_synonymer` | tekst | det folk søker etter; tittel, beskrivelse og H1 sjekkes mot det |
+| `kort_svar` | lang tekst | 40–60 ord øverst på siden, for AI-søk |
+| `faq` (`sporsmal`, `svar`) | repeater | spørsmål og svar på siden og som FAQPage |
+| `schema_type` | valg | hva siden er (schema.org) |
+| `forfatter` | tekst | hvem som skrev teksten (ikke på personsamlingen) |
+
+**På nettsiden** (sidemalene i prosjektet) gjøres feltene om til JSON-LD med hjelperne i kit-en:
+
+```astro
+---
+import { readAio, faqPageJsonLd, pageJsonLd, authorPerson, jsonLdHtml } from "@getonnet/emdash-kit/seo";
+const aio = readAio(entry.data);
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const graph = [
+	pageJsonLd({ type: aio.schemaType, url, name: seo.title, description: seo.description, lang: "nb", origin: Astro.url.origin, dateModified: aio.updatedAt, author: authorPerson(aio.author, [], Astro.url.origin) }),
+	faqPageJsonLd(aio.faq, url),
+].filter(Boolean);
+---
+{aio.shortAnswer && <p class="kort-svar">{aio.shortAnswer}</p>}
+{graph.map((g) => <script type="application/ld+json" set:html={jsonLdHtml(g)} />)}
+```
+
+**Hooks.** Panelet gjetter hva nettsiden viser ut fra feltene. Stemmer ikke det, kan `seo.hooks` (kjører i
+nettleseren) overstyre. Hver funksjon får `(ctx, standard)`, der `ctx` er `{ collection, fields, slug, locale, labels,
+seoTitle }` og `standard(ctx)` gir kit-ens svar; returnerer den `undefined`, brukes standardsvaret.
+
+| Hook | Gir | Standard |
+|---|---|---|
+| `h1` | hovedoverskriften | feltet `title` |
+| `title` | fanetittelen (`<title>`) | SEO-tittel eller H1, med nettstedets navn bak |
+| `path` | adressen til siden | `path` + sluggen (med `/en` o.l. foran for andre språk) |
+| `headings`, `body`, `images` | overskrifter, brødtekst, bilder | alle innholdsfelt |
+| `shareImage` | bildefeltet som blir delingsbilde | `featured_image`, ellers første bildefelt |
+| `description` | metabeskrivelse når SEO-beskrivelsen er tom | `excerpt` |
+| `faqOnPage` | antall spørsmål som står på siden fra før | 0 |
+| `note` | merknad øverst i panelet | ingen |
+
+```ts
+// src/seo-sjekk.ts
+export const path = (c, standard) => (c.collection === "sider" && c.slug === "forside" ? "/" : undefined);
+export const note = (c) => (c.collection === "sider" && c.slug.startsWith("_") ? "Denne siden vises ikke på nettsiden." : null);
+```
+
+Reglene (grenser, vekter, tekster) ligger i `src/seo/rules.ts` og kan også importeres fra
+`@getonnet/emdash-kit/seo-sjekk`.
 
 ## Mobil
 

@@ -130,7 +130,62 @@ const DEFAULTS = {
 	// Bilder komprimeres i nettleseren før de lastes opp i EmDash: lengste side høyst maxSize piksler,
 	// JPEG forblir JPEG, PNG og WebP blir WebP (gjennomsiktighet beholdes). GIF og SVG endres ikke. false = av.
 	images: { maxSize: 2560, quality: 0.82 },
+	// SEO-sjekk i sidefeltet i editoren (SEO-score, AI-synlighet, Google-forhåndsvisning, råd). false = av, true = standard.
+	// { collections, people, domain, hosts, places, callToAction, defaultLocale, hooks }: se README, «SEO-sjekk i editoren».
+	seo: false,
 };
+
+// Schema-typene som foreslås i feltet Schema-type når samlingen ikke har egne (den første er forslaget)
+const SEO_SCHEMA_TYPES = {
+	articles: ["BlogPosting", "Article", "FAQPage", "WebPage"],
+	pages: ["WebPage", "FAQPage", "Service"],
+	people: ["Person", "WebPage"],
+	other: ["WebPage", "FAQPage", "Service"],
+};
+
+/** defineKit({ seo }) → oppsettet panelet i admin får (src/seo/admin.tsx via virtual:emdash-kit/seo) */
+function seoSetup(config) {
+	const s = config.seo === true ? {} : config.seo;
+	if (!s || typeof s !== "object" || Array.isArray(s)) throw new Error("[emdash-kit] seo må være true, false eller et objekt");
+	const { articles, pages, extra } = config.collections;
+	const all = [articles, pages, ...extra];
+	const bySlug = new Map(all.map((c) => [c.slug, c]));
+	const people = typeof s.people === "string" ? { collection: s.people, shortField: "" } : s.people ? { shortField: "", ...s.people } : null;
+	if (people && !bySlug.has(people.collection)) throw new Error(`[emdash-kit] seo.people: fant ikke samlingen «${people.collection}» i collections`);
+	let list = s.collections ?? [articles.slug, pages.slug];
+	if (Array.isArray(list)) list = Object.fromEntries(list.map((slug) => [slug, {}]));
+	const collections = {};
+	const paths = {};
+	for (const [slug, opts] of Object.entries(list)) {
+		const c = bySlug.get(slug);
+		if (!c) throw new Error(`[emdash-kit] seo.collections: fant ikke samlingen «${slug}» i collections`);
+		const kind = c === articles ? "articles" : c === pages ? "pages" : people?.collection === slug ? "people" : "other";
+		const schemaTypes = opts?.schemaTypes ?? SEO_SCHEMA_TYPES[kind];
+		if (!Array.isArray(schemaTypes) || schemaTypes.some((t) => typeof t !== "string" || !/^[A-Z][A-Za-z]+$/.test(t)))
+			throw new Error(`[emdash-kit] seo.collections.${slug}.schemaTypes må være en liste med schema.org-typer (f.eks. "WebPage")`);
+		collections[slug] = { schemaTypes, author: opts?.author ?? kind !== "people" };
+		paths[slug] = opts?.path ?? c.urlBase ?? (c === pages ? "/" : `/${slug}/`);
+	}
+	return {
+		collections,
+		paths,
+		labels: Object.fromEntries(all.map((c) => [c.slug, c.nb.singular])),
+		plurals: Object.fromEntries(all.map((c) => [c.slug, c.nb.plural])),
+		articles: articles.slug,
+		people,
+		// Hoveddomenet (f.eks. "kunde.no"). Tomt = adressen admin vises på (kit-en sender alt til NETTSTED når det er satt).
+		domain: s.domain ?? "",
+		// Andre domener som også er nettstedet (interne lenker og kanonisk URL), f.eks. ["kunde.getonnet.cloud"]
+		hosts: s.hosts ?? [],
+		// Steder som teller som konkrete fakta i teksten (AI-synlighet), f.eks. ["Oslo", "Grünerløkka"]
+		places: s.places ?? ["Norge", "Norway"],
+		brand: config.brand.name,
+		icon: config.brand.icon || config.brand.favicon || "",
+		defaultLocale: s.defaultLocale ?? "nb",
+		callToAction: s.callToAction ?? "Ta kontakt i dag",
+		hooks: s.hooks ?? null,
+	};
+}
 
 function merge(base, over) {
 	if (!over || typeof over !== "object" || Array.isArray(over)) return over === undefined ? base : over;
@@ -187,6 +242,7 @@ export function defineKit(options = {}) {
 		if (typeof quality !== "number" || quality < 0.3 || quality > 1) throw new Error(`[emdash-kit] images.quality må være mellom 0.3 og 1 (fikk «${quality}»)`);
 	}
 	if (!config.brand.logo) console.warn("[emdash-kit] brand.logo mangler: navnet vises som tekst i menyen");
+	const seo = config.seo ? seoSetup(config) : null;
 
 	const plugins = [];
 	if (config.email?.from) {
@@ -228,6 +284,18 @@ export function defineKit(options = {}) {
 		const descriptor = vibeEditor();
 		plugins.push({ ...descriptor, entrypoint: fileURLToPath(import.meta.resolve(descriptor.entrypoint)).replaceAll("\\", "/") });
 	}
+	if (seo) {
+		// SEO-sjekken i sidefeltet i editoren (src/seo/admin.tsx); oppsettet hentes fra virtual:emdash-kit/seo
+		const adminEntry = here("./src/seo/admin.tsx");
+		plugins.push({
+			id: "emdash-kit-seo",
+			version: VERSION,
+			format: "native",
+			entrypoint: here("./src/seo/plugin.ts"),
+			adminEntry,
+			options: { adminEntry, version: VERSION },
+		});
+	}
 
 	const emdash = {
 		// EmDash sin «Edit mode»-verktøylinje på nettsiden er slått av (Vibe Editor har sin egen)
@@ -250,7 +318,9 @@ export function defineKit(options = {}) {
 				const abs = (p) => (p ? (isAbsolute(p) ? p : resolve(root, p)).replaceAll("\\", "/") : null);
 				const hooksPath = abs(config.hooks);
 				const translationsPath = abs(config.translations);
+				const seoHooksPath = abs(seo?.hooks);
 				if (hooksPath && !existsSync(hooksPath)) throw new Error(`[emdash-kit] fant ikke hooks-filen ${hooksPath}`);
+				if (seoHooksPath && !existsSync(seoHooksPath)) throw new Error(`[emdash-kit] fant ikke seo.hooks-filen ${seoHooksPath}`);
 				if (translationsPath && !existsSync(translationsPath)) console.warn(`[emdash-kit] fant ikke oversettelsesfilen ${translationsPath}`);
 
 				const routes = [
@@ -270,18 +340,29 @@ export function defineKit(options = {}) {
 
 				const VIRTUAL = "virtual:emdash-kit/config";
 				const RESOLVED = "\0" + VIRTUAL;
-				const runtimeConfig = { ...config, hooks: undefined, translations: undefined, extraHiddenAdminPaths: undefined, version: VERSION };
+				const SEO_VIRTUAL = "virtual:emdash-kit/seo";
+				const SEO_RESOLVED = "\0" + SEO_VIRTUAL;
+				const runtimeConfig = { ...config, hooks: undefined, translations: undefined, extraHiddenAdminPaths: undefined, seo: !!seo, version: VERSION };
 				updateConfig({
 					vite: {
 						plugins: [
 							{
 								name: "emdash-kit-config",
-								resolveId: (id) => (id === VIRTUAL ? RESOLVED : null),
-								load: (id) =>
-									id === RESOLVED
-										? `export const config = ${JSON.stringify(runtimeConfig)};\n` +
+								resolveId: (id) => (id === VIRTUAL ? RESOLVED : id === SEO_VIRTUAL ? SEO_RESOLVED : null),
+								load: (id) => {
+									if (id === RESOLVED)
+										return (
+											`export const config = ${JSON.stringify(runtimeConfig)};\n` +
 											(hooksPath ? `export * as hooks from ${JSON.stringify(hooksPath)};\n` : `export const hooks = {};\n`)
-										: null,
+										);
+									// Egen modul for SEO-sjekken: den kjører i nettleseren, så prosjektets vanlige hooks (serverkode) tas ikke med
+									if (id === SEO_RESOLVED)
+										return (
+											`export const seo = ${JSON.stringify({ ...seo, hooks: undefined })};\n` +
+											(seoHooksPath ? `export * as hooks from ${JSON.stringify(seoHooksPath)};\n` : `export const hooks = {};\n`)
+										);
+									return null;
+								},
 							},
 							emdashNb({ brandName: config.brand.name, extraTranslations: translationsPath }),
 						],

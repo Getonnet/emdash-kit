@@ -1,5 +1,20 @@
 # Endringer
 
+## 1.8.0 – 3. des 2026
+
+Ingen endringer kreves i prosjektene. Ny, valgfri innstilling i `defineKit` (laget av Tor for Attitude Tattoo Studio,
+flyttet til kit-en så alle nettstedene kan bruke den):
+
+- **SEO-sjekk i editoren (`seo`):** et panel i sidefeltet når man redigerer artikler og sider, med SEO-score og
+  AI-synlighet, forhåndsvisning i Google (PC og mobil), og sjekker av fokusord, adresse, overskrifter, bilder, lenker,
+  like titler, delingsbilde, kort svar, FAQ, schema-type, forfatter og dato. Mangler SEO- og AI-feltene på samlingen,
+  kan en administrator legge dem til med knappen «Legg til feltene» (FAQ-underfeltene er valgfrie, så en tom rad ikke
+  stopper autolagring). Nettstedet settes med `domain`, `hosts`, `places`, `people` og `collections`, og
+  `seo.hooks` kan overstyre hva panelet tror nettsiden viser (H1, tittel, adresse o.l.). Se README.
+- **JSON-LD-hjelpere for sidemalene:** `@getonnet/emdash-kit/seo` (`readAio`, `pageJsonLd`, `faqPageJsonLd`,
+  `authorPerson`, `jsonLdHtml`) gjør feltene om til schema.org for Google og AI-søk. Virksomhetstyper (f.eks.
+  TattooParlor) blir en WebPage om virksomheten.
+
 ## 1.7.1 – 3. des 2026
 
 Ingen endringer kreves i prosjektene.
