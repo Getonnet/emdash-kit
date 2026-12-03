@@ -116,7 +116,7 @@ const DEFAULTS = {
 	hiddenAdminPaths: [
 		"/calendar", "/menus", "/sections", "/widgets", "/bylines", "/byline-schema", "/comments", "/content-types",
 		"/taxonomies", "/redirects", "/plugins", "/plugins-manager", "/import", "/themes", "/settings/api-tokens",
-		"/settings/allowed-domains", "/settings/transfer", "/settings/media-usage", "/settings/social",
+		"/settings/allowed-domains", "/settings/transfer", "/settings/social",
 	],
 	extraHiddenAdminPaths: [],
 	// Modul i prosjektet med valgfrie funksjoner (se README): pageName(path, lang)

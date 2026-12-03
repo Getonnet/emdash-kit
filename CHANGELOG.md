@@ -1,5 +1,17 @@
 # Endringer
 
+## 1.7.1 – 3. des 2026
+
+Ingen endringer kreves i prosjektene.
+
+- **Sporing av mediebruk (EmDash 1.7) settes opp av seg selv:** EmDash viser varselet «Sett opp sporing av mediebruk» på
+  Medier til noen har vært inne på Innstillinger → Sporing av mediebruk og latt siden stå åpen, og den siden var skjult
+  av kit-en. Nå slår kit-en sporingen på og indekserer eksisterende innhold i bakgrunnen når en administrator er i
+  EmDash (én gang per økt når alt er klart), så varselet forsvinner av seg selv. Ved feil stopper den, og varselet og
+  siden viser hva som må gjøres.
+- **Innstillinger → Sporing av mediebruk vises igjen** (fjernet fra `hiddenAdminPaths`), så knappen i varselet virker
+  hvis sporingen trenger oppmerksomhet.
+
 ## 1.7.0 – 3. des 2026
 
 Ingen endringer kreves i prosjektene. To nye, valgfrie innstillinger i `defineKit` (fra Trening For Deg, som går over

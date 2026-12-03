@@ -855,6 +855,46 @@ syncLang();
 addEventListener("pagehide", syncLang);
 document.addEventListener("click", syncLang, true);
 
+// Sporing av mediebruk (EmDash 1.7+): oppsettet og indekseringen går bare videre mens noen har siden
+// Innstillinger → Sporing av mediebruk åpen, ellers står varselet på Medier for alltid. Kit-en gjør det samme
+// i bakgrunnen når en administrator er i EmDash: slår sporingen på og indekserer eksisterende innhold.
+// Stopper ved feil («trenger oppmerksomhet»), så varselet og siden viser hva som må gjøres.
+(async () => {
+	const u = window.__ekUser;
+	if (!u || u.viewAs || (u.role ?? 0) < 50 || sessionStorage.getItem("ek-media-usage") === "ready") return;
+	const call = async (path, body) => {
+		const r = await fetch("/_emdash/api/admin/media-usage/" + path, {
+			method: body === undefined ? "GET" : "POST",
+			credentials: "same-origin",
+			headers: body === null || body === undefined ? { "X-EmDash-Request": "1" } : { "X-EmDash-Request": "1", "Content-Type": "application/json" },
+			body: body ? JSON.stringify(body) : undefined,
+		});
+		const j = await r.json().catch(() => null);
+		if (!r.ok || !j || j.success !== true) throw new Error("media-usage " + path + " " + r.status);
+		return j.data;
+	};
+	const done = () => sessionStorage.setItem("ek-media-usage", "ready");
+	const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+	try {
+		let act = await call("activation");
+		if (act.lastErrorCode !== null) return;
+		if (act.state === "active") {
+			const p = await call("progress");
+			if (p.status === "ready") return done();
+			if (p.status === "needs_attention") return;
+		}
+		// Første gang: samme bekreftelse som knappen «Slå på» (redigering pågår ikke i samme øyeblikk på disse nettstedene)
+		if (act.state === "expanded") act = (await call("activation", { writersDrained: true })).activation;
+		for (let i = 0; i < 300; i++) {
+			while (document.visibilityState === "hidden") await new Promise((res) => document.addEventListener("visibilitychange", res, { once: true }));
+			const res = await call("progress", null);
+			if (res.activation.lastErrorCode !== null || res.progress?.status === "needs_attention") return;
+			if (res.nextRequestInMs === null) { if (res.progress?.status === "ready") done(); return; }
+			if (res.nextRequestInMs > 0) await sleep(res.nextRequestInMs);
+		}
+	} catch {}
+})();
+
 let queued = false;
 new MutationObserver(() => {
 	if (queued) return;
