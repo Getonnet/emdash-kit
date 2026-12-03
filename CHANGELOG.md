@@ -1,5 +1,12 @@
 # Endringer
 
+## 1.6.2 – 3. des 2026
+
+Ingen endringer kreves i prosjektene.
+
+- **Innstillinger → Sikkerhet:** kortet på Innstillinger sier «Administrer passordet og innloggingen din» i stedet for
+  passnøkler.
+
 ## 1.6.1 – 3. des 2026
 
 Ingen endringer kreves i prosjektene.
