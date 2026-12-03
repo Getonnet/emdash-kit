@@ -205,7 +205,8 @@ const kit = defineKit({
 
 Page templates use getSeoMeta + EmDashHead/BodyStart/BodyEnd (SEO fields and tracking scripts).
 Set up deploys like getonnet-emdash, and copy maler/oppdater-emdash.yml from the kit (09:00).
-Don't change emdash-kit, aesto or trening-for-deg. Check /admin on desktop and phone width,
+Don't change emdash-kit or other sites (getonnet-emdash, attitude-tattoo, borsball-landing,
+magicofnorway-forside, aesto, trening-for-deg). Check /admin on desktop and phone width,
 run QA before publishing, and ask me before creating anything in Cloudflare.</pre>
 
 	<span class="label">B · Static website → EmDash with the kit <span class="new" style="margin-left:2px">NEW</span></span>
@@ -256,10 +257,11 @@ what changes before it's published.</pre>
 <pre class="code">In emdash-kit (C:\Users\geton\emdash-kit): <span class="r">[describe the change]</span>.
 Test it in getonnet-emdash with a local copy first (desktop and phone width),
 then release it as a new patch/minor version (version in package.json + CHANGELOG
-+ annotated tag) and push.</pre>
++ annotated tag) and push. Then run "Oppdater EmDash" in getonnet-emdash, attitude-tattoo,
+borsball-landing and magicofnorway-forside, and check each /admin.</pre>
 
 	<span class="label">E · Change one site's colours, logo or fonts <span class="new" style="margin-left:2px">NEW</span></span>
-<pre class="code">In <span class="r">[project, e.g. getonnet-emdash]</span>, change the look in web/astro.config.mjs
+<pre class="code">In <span class="r">[project, e.g. magicofnorway-forside]</span>, change the look in astro.config.mjs
 → defineKit brand: <span class="r">[new colours / take them from URL / new logo file / new fonts]</span>.
 Only change this site, not emdash-kit. Fill in all colour tokens and check contrast.
 Check /admin, /admin/tilganger and /_emdash/admin on desktop and phone width locally,
