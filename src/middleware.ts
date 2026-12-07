@@ -341,7 +341,23 @@ const tidy = () => {
 		if (svg) { svg.setAttribute("viewBox", "0 0 256 256"); svg.innerHTML = '<rect x="40" y="40" width="72" height="72" rx="8" fill="none" stroke="currentColor" stroke-width="16"/><rect x="144" y="40" width="72" height="72" rx="8" fill="none" stroke="currentColor" stroke-width="16"/><rect x="40" y="144" width="72" height="72" rx="8" fill="none" stroke="currentColor" stroke-width="16"/><path d="M180 140v80M140 180h80" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round"/>'; }
 		(li || tilgAnchor).after(copy);
 	}
-	for (const [sel, path] of [["[data-ek=tilganger]", "/admin/tilganger"], ["[data-ek=utvidelser]", "${ADMIN}/plugins-manager"]]) {
+	// E-postlogg (sendte og feilede e-poster) bare for super admin, etter Utvidelser
+	const utvAnchor = sidebar?.querySelector("[data-ek=utvidelser]");
+	if (utvAnchor && !sidebar.querySelector("[data-ek=epostlogg]")) {
+		const li = utvAnchor.closest("li");
+		const copy = (li || utvAnchor).cloneNode(true);
+		const a = copy.matches("a") ? copy : copy.querySelector("a");
+		a.setAttribute("href", "/admin/epostlogg");
+		a.setAttribute("data-ek", "epostlogg");
+		a.removeAttribute("aria-current");
+		a.removeAttribute("data-active");
+		const label = [...a.querySelectorAll("*")].find((e) => !e.children.length && e.textContent.trim());
+		if (label) label.textContent = window.__ekUser.t.epostlogg;
+		const svg = a.querySelector("svg");
+		if (svg) { svg.setAttribute("viewBox", "0 0 256 256"); svg.innerHTML = '<rect x="32" y="56" width="192" height="144" rx="8" fill="none" stroke="currentColor" stroke-width="16"/><path d="M32 64l96 80 96-80" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round"/>'; }
+		(li || utvAnchor).after(copy);
+	}
+	for (const [sel, path] of [["[data-ek=tilganger]", "/admin/tilganger"], ["[data-ek=utvidelser]", "${ADMIN}/plugins-manager"], ["[data-ek=epostlogg]", "/admin/epostlogg"]]) {
 		const link = sidebar?.querySelector(sel);
 		if (!link) continue;
 		const here = location.pathname.startsWith(path);
@@ -1034,8 +1050,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 			? { superadmin: "Superadmin", admin: "Administrator", innholdsansvarlig: "Innholdsansvarlig", innholdsmedarbeider: "Innholdsmedarbeider", lesetilgang: "Lesetilgang" }
 			: { superadmin: "Super admin", admin: "Administrator", innholdsansvarlig: "Content manager", innholdsmedarbeider: "Content staff", lesetilgang: "Read only" };
 		const texts = nb
-			? { tilganger: "Tilganger", plugins: "Utvidelser", security: "Passord og sikkerhet", viewingAs: "Du ser siden som {role}", exitViewAs: "Avslutt «Se som»" }
-			: { tilganger: "Access", plugins: "Plugins", security: "Password and security", viewingAs: "You are viewing the site as {role}", exitViewAs: "Exit “View as”" };
+			? { tilganger: "Tilganger", plugins: "Utvidelser", epostlogg: "E-postlogg", security: "Passord og sikkerhet", viewingAs: "Du ser siden som {role}", exitViewAs: "Avslutt «Se som»" }
+			: { tilganger: "Access", plugins: "Plugins", epostlogg: "Email log", security: "Password and security", viewingAs: "You are viewing the site as {role}", exitViewAs: "Exit “View as”" };
 		const ekUser = user
 			? {
 					name,

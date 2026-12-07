@@ -1,0 +1,127 @@
+---
+// E-postlogg: e-postene nettstedet har sendt (skjemaer, invitasjoner, innloggingslenker), nyeste først. Bare for super admin.
+// Brukes til å svare på «kom e-posten fram?». Lagres i D1 i 90 dager (src/epostlogg.ts); selve teksten lagres ikke.
+import AdminSidebar from "../../components/AdminSidebar.astro";
+import { dict, type Lang } from "./_i18n";
+import { accessFor, VIEW_AS_COOKIE, type Access } from "../../roller";
+import { cssVars, kit, mode, names } from "../../config";
+import { emailLog, KEEP_DAYS } from "../../epostlogg";
+
+export const prerender = false;
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect("/_emdash/admin/login?redirect=%2Fadmin%2Fepostlogg");
+const access: Access = (Astro.locals as any)[names.localsAccess] ?? (await accessFor(user, Astro.cookies.get(VIEW_AS_COOKIE)?.value));
+if (access.realRole !== "superadmin") return Astro.redirect("/admin");
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+
+const lang: Lang = Astro.cookies.get(names.langCookie)?.value === "en" ? "en" : "nb";
+const t = dict[lang];
+const nb = lang === "nb";
+const failedOnly = Astro.url.searchParams.get("vis") === "feilet";
+const { rows, failed, total } = await emailLog({ failedOnly, limit: 300 });
+
+const s = nb
+	? {
+		title: `E-postlogg – ${kit.brand.name}`, eyebrow: "Administrasjon", h1: "E-postlogg",
+		intro: `E-postene nettstedet har sendt: skjemaer, invitasjoner og innloggingslenker. Lagres i ${KEEP_DAYS} dager; selve teksten lagres ikke.`,
+		all: "Alle", failedTab: "Feilet", time: "Tid", kind: "Type", to: "Til", subject: "Emne", status: "Status",
+		sent: "Sendt", failed: "Feilet", empty: failedOnly ? "Ingen e-poster har feilet." : "Ingen e-poster er sendt ennå.",
+		count: `${total} e-poster, ${failed} feilet`, latest: "Viser de siste 300.",
+		kinds: { skjema: "Skjema", system: "EmDash" } as Record<string, string>,
+	}
+	: {
+		title: `Email log – ${kit.brand.name}`, eyebrow: "Admin", h1: "Email log",
+		intro: `Emails the site has sent: forms, invitations and sign-in links. Kept for ${KEEP_DAYS} days; the message text is not stored.`,
+		all: "All", failedTab: "Failed", time: "Time", kind: "Type", to: "To", subject: "Subject", status: "Status",
+		sent: "Sent", failed: "Failed", empty: failedOnly ? "No emails have failed." : "No emails sent yet.",
+		count: `${total} emails, ${failed} failed`, latest: "Showing the latest 300.",
+		kinds: { skjema: "Form", system: "EmDash" } as Record<string, string>,
+	};
+const when = new Intl.DateTimeFormat(nb ? "nb-NO" : "en-GB", { timeZone: "Europe/Oslo", dateStyle: "short", timeStyle: "medium" });
+---
+
+<!doctype html>
+<html lang={lang}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content={mode}>
+<meta name="theme-color" content={kit.brand.colors.card}>
+<meta name="robots" content="noindex, nofollow">
+<title>{s.title}</title>
+{(kit.brand.favicon || kit.brand.icon) && <link rel="icon" href={kit.brand.favicon || kit.brand.icon}>}
+{kit.brand.fontsCss && <link rel="stylesheet" href={kit.brand.fontsCss}>}
+<Fragment set:html={`<style>:root{${cssVars()}}</style>`} />
+<style is:inline>
+:root{--paper:var(--ek-paper);--card:var(--ek-card);--ink:var(--ek-ink);--muted:var(--ek-muted);--line:var(--ek-line);--teal:var(--ek-accent);--teal-ink:var(--ek-accent-ink);--wash:var(--ek-wash);--petrol:var(--ek-dark-alt);--label:var(--ek-label);--font:var(--ek-font);--serif:var(--ek-heading)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:6px}
+h1,h2,p{margin:0}h1,h2{font-family:var(--serif);font-weight:var(--ek-heading-weight);letter-spacing:-.02em}
+svg.ph{width:16px;height:16px;fill:currentColor;flex-shrink:0}
+#emdash-toolbar{display:none!important}
+main{max-width:1100px;margin:auto;padding:32px 36px 60px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-ink);font-weight:600;margin-bottom:10px}
+.eyebrow::before{content:"";width:26px;height:9px;background:linear-gradient(90deg,var(--teal),var(--petrol));clip-path:polygon(0 0,100% 62%,92% 100%)}
+h1{font-size:40px;line-height:1.12;margin-bottom:8px}.intro{color:var(--muted);max-width:640px;margin-bottom:22px}
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:30px;padding:7px 16px;font-size:13px;font-weight:600}
+.chip[aria-current=page]{background:var(--wash);border-color:var(--teal);color:var(--teal-ink)}
+.count{color:var(--muted);font-size:13px;margin-left:auto}
+.panel{border:1px solid var(--line);background:var(--card);border-radius:18px;overflow:hidden}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--label);font-weight:600;padding:10px 18px;background:var(--paper);white-space:nowrap}
+td{padding:11px 18px;border-top:1px solid var(--line);vertical-align:top;font-size:13px}
+td.time{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+td.subj{max-width:380px}td.to{word-break:break-all;max-width:240px}
+.tag{display:inline-block;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.tag.ok{background:var(--wash);color:var(--teal-ink)}.tag.bad{background:#FDE8E8;color:#9B2C2C}
+.err{display:block;margin-top:4px;color:#9B2C2C;font-size:12px}
+.empty{padding:28px 18px;color:var(--muted)}
+.foot{color:var(--muted);font-size:12px;margin-top:10px}
+@media(max-width:768px){main{padding:20px 16px 40px}h1{font-size:28px}th,td{padding-inline:12px}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<AdminSidebar t={t} user={user} access={access} current="epostlogg" />
+
+<div class="shell">
+	<main id="main">
+		<div class="eyebrow">{s.eyebrow}</div>
+		<h1>{s.h1}</h1>
+		<p class="intro">{s.intro}</p>
+
+		<div class="filters">
+			<a class="chip" href="/admin/epostlogg" aria-current={failedOnly ? undefined : "page"}>{s.all}</a>
+			<a class="chip" href="/admin/epostlogg?vis=feilet" aria-current={failedOnly ? "page" : undefined}>{s.failedTab} ({failed})</a>
+			<span class="count">{s.count}</span>
+		</div>
+
+		<div class="panel">
+			{rows.length === 0 ? (
+				<p class="empty">{s.empty}</p>
+			) : (
+				<div class="scroll">
+					<table>
+						<thead><tr><th>{s.time}</th><th>{s.status}</th><th class="hide-sm">{s.kind}</th><th>{s.to}</th><th>{s.subject}</th></tr></thead>
+						<tbody>
+							{rows.map((r) => (
+								<tr>
+									<td class="time">{when.format(new Date(r.at))}</td>
+									<td><span class={`tag ${r.status === "sent" ? "ok" : "bad"}`}>{r.status === "sent" ? s.sent : s.failed}</span></td>
+									<td class="hide-sm">{s.kinds[r.kind] ?? r.kind}</td>
+									<td class="to">{r.to_addr}</td>
+									<td class="subj">{r.subject}{r.error && <span class="err">{r.error}</span>}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
+		</div>
+		{total > 300 && !failedOnly && <p class="foot">{s.latest}</p>}
+	</main>
+</div>
+</body>
+</html>
