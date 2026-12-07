@@ -1,5 +1,17 @@
 # Endringer
 
+## 1.9.0 – 7. des 2026
+
+Ingen endringer kreves i prosjektene. Skjemaer kommer med i loggen når de sendes med `sendEmail` (se under).
+
+- **E-postlogg** (bare superadmin) på `/admin/epostlogg`, i menyen etter Utvidelser: hver e-post nettstedet sender
+  (invitasjoner, innloggingslenker, test-e-post og skjemaer) med tid, type, mottaker, emne og om den ble sendt eller
+  feilet, med feilmeldingen fra Cloudflare. Filter «Feilet». Selve teksten og vedlegg lagres ikke. Radene lagres i D1
+  (`<prefix>_email_log`, lages av seg selv) og slettes etter 90 dager. En feil i loggen stopper aldri e-posten.
+- **`sendEmail` for prosjektets egne e-poster:** `import { sendEmail } from "@getonnet/emdash-kit/epost"`, så
+  `await sendEmail("skjema", { from, to, subject, text, html, … })` i stedet for `env.EMAIL.send(…)`. Sender og logger;
+  kaster videre ved feil som før.
+
 ## 1.8.0 – 3. des 2026
 
 Ingen endringer kreves i prosjektene. Ny, valgfri innstilling i `defineKit` (laget av Tor for Attitude Tattoo Studio,

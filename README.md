@@ -28,6 +28,10 @@ Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [atti
 - **Automatisk utlogging ved midnatt** (norsk tid), med bryter under Innstillinger → Sikkerhet.
 - **Bryter for automatisk oppdatering** under Innstillinger → Sikkerhet: slår av den daglige oppdateringen kl. 09.00.
 - **E-post** (invitasjoner, innloggingslenker) i prosjektets profil, alltid på norsk, via Cloudflare Email Sending.
+- **E-postlogg** (bare superadmin) på `/admin/epostlogg`: hver e-post nettstedet sender (EmDash sine og skjemaene),
+  med tid, type, mottaker, emne og om den ble sendt eller feilet (med feilmeldingen fra Cloudflare). Filter for de som
+  feilet. Selve teksten og vedlegg lagres ikke; radene slettes etter 90 dager (`<prefix>_email_log` i D1). Prosjektets
+  egne e-poster sendes med `sendEmail` for å komme med i loggen, se «E-post fra prosjektet» under.
 - **Innlogging med e-postlenke**: knapper til Gmail, Outlook og iCloud Mail, riktig tjeneste først.
 - **Besøksteller** uten cookies (roboter, skript og innloggede teller ikke).
 - **Sikkerhet**: HSTS, hoveddomene (`NETTSTED` → 301 fra andre adresser), hurtigbuffer for bilder fra mediebiblioteket.
@@ -195,6 +199,18 @@ eget samtykkebanner, så legg det inn sammen med skriptet (f.eks. Cookiebot elle
 Bilder: originalene fra mediebiblioteket får 30 dagers hurtigbuffer. Komprimeringen skjer ved opplasting i
 EmDash-admin (filvelger og dra-og-slipp); bilder lastet opp før 1.3.0, eller via Vibe Editor, endres ikke.
 
+## E-post fra prosjektet
+
+E-poster prosjektet sender selv (f.eks. fra et kontaktskjema) sendes med `sendEmail` i stedet for `env.EMAIL.send`,
+så de kommer med i e-postloggen. Første argument er typen som vises i loggen («skjema» vises som «Skjema»); resten er
+det samme som til `env.EMAIL.send`. Kaster videre hvis sendingen feiler, som før.
+
+```ts
+import { sendEmail } from "@getonnet/emdash-kit/epost";
+
+await sendEmail("skjema", { from, to, replyTo, subject, text, html, attachments });
+```
+
 ## SEO-sjekk i editoren
 
 Fra 1.8.0 (laget av Tor for Attitude Tattoo Studio). Slås på med `seo` i `defineKit`, og vises da i sidefeltet når
@@ -287,8 +303,8 @@ engelske. Legg nye oversettelser i `translations/emdash-nb.json` her, og slipp e
 - `src/config.ts` – oppsettet på nettstedet, med avledede navn (tabeller, cookies, CSS-variabler `--ek-*`)
 - `src/middleware.ts` – EmDash-admin, roller, utlogging, hoveddomene, HSTS
 - `src/roller.ts` (også fanene til `adminPages`), `src/besok.ts`, `src/innstillinger.ts` – roller/faner, besøk, innstillinger (D1)
-- `src/pages/admin/` – kontrollpanelet og Tilganger; `src/components/AdminSidebar.astro` – menyen der
+- `src/pages/admin/` – kontrollpanelet, Tilganger og E-postlogg; `src/components/AdminSidebar.astro` – menyen der
 - `src/pages/api/` – `besok`, `innstillinger`, `tilganger`, `epostleverandor`
-- `src/email-plugin.ts` – e-post med prosjektets profil
+- `src/email-plugin.ts` – e-post med prosjektets profil; `src/epostlogg.ts` – e-postloggen og `sendEmail` (D1)
 - `src/scripts-plugin.ts` – egne skript på sidene (page:fragments); `src/admin-extra.ts` – bildekomprimering og skriptfeltene i admin
 - `src/besok-snippet.ts` – skriptet for besøkstelleren på sidene

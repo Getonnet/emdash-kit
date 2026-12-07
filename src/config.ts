@@ -92,6 +92,7 @@ export const names = {
 	passwordsTable: `${p}_passwords`,
 	attemptsTable: `${p}_login_attempts`,
 	loginsTable: `${p}_last_logins`,
+	emailLogTable: `${p}_email_log`,
 	viewAsCookie: `${p}-view-as`,
 	langCookie: `${p}-lang`,
 	loginSessionKey: `${p}-login`,

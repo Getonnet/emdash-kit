@@ -6,6 +6,7 @@
 import { createCloudflareEmailDeliver } from "@emdash-cms/cloudflare/plugins";
 import { definePlugin } from "emdash";
 import { kit } from "./config";
+import { addresses, errorText, logEmail } from "./epostlogg";
 
 type Brand = {
 	name: string;
@@ -165,8 +166,18 @@ export function createPlugin(options: Options) {
 		hooks: {
 			"email:deliver": {
 				exclusive: true,
-				handler: (event: { message: Message }, ctx: unknown) =>
-					deliver({ ...event, message: brand(event.message, options.brand) } as never, ctx as never),
+				// Hver e-post logges (src/epostlogg.ts): sendt eller feilet, med feilmeldingen fra Cloudflare
+				handler: async (event: { message: Message; source?: string }, ctx: unknown) => {
+					const message = brand(event.message, options.brand);
+					const entry = { kind: event.source || "system", to: addresses(message.to), subject: message.subject };
+					try {
+						await deliver({ ...event, message } as never, ctx as never);
+					} catch (error) {
+						await logEmail({ ...entry, status: "failed", error: errorText(error) });
+						throw error;
+					}
+					await logEmail({ ...entry, status: "sent" });
+				},
 			},
 		},
 	});

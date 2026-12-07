@@ -223,7 +223,7 @@ export function defineKit(options = {}) {
 		const page = { icon: "doc", roles: [], ...pg };
 		if (!/^[a-z][a-z0-9_-]{1,30}$/.test(page.tab ?? "") || usedTabs.has(page.tab)) throw new Error(`[emdash-kit] adminPages: ugyldig eller opptatt fane «${page.tab}»`);
 		usedTabs.add(page.tab);
-		if (!/^\/admin\/[a-z0-9][a-z0-9/_-]*$/.test(page.path ?? "") || page.path.startsWith("/admin/tilganger")) throw new Error(`[emdash-kit] adminPages «${page.tab}»: path må ligge under /admin/ (fikk «${page.path}»)`);
+		if (!/^\/admin\/[a-z0-9][a-z0-9/_-]*$/.test(page.path ?? "") || page.path.startsWith("/admin/tilganger") || page.path.startsWith("/admin/epostlogg")) throw new Error(`[emdash-kit] adminPages «${page.tab}»: path må ligge under /admin/ (fikk «${page.path}»)`);
 		if (typeof page.nb !== "string" || !page.nb || typeof page.en !== "string" || !page.en) throw new Error(`[emdash-kit] adminPages «${page.tab}» trenger nb og en (navnet i menyen)`);
 		if (!ICON_IDS.includes(page.icon)) throw new Error(`[emdash-kit] adminPages «${page.tab}»: icon må være ${ICON_IDS.join(", ")}`);
 		if (!Array.isArray(page.roles) || page.roles.some((r) => !ROLE_IDS.includes(r))) throw new Error(`[emdash-kit] adminPages «${page.tab}»: roles må være noen av ${ROLE_IDS.join(", ")}`);
@@ -326,6 +326,7 @@ export function defineKit(options = {}) {
 				const routes = [
 					["/admin", "./src/pages/admin/index.astro"],
 					["/admin/tilganger", "./src/pages/admin/tilganger.astro"],
+					["/admin/epostlogg", "./src/pages/admin/epostlogg.astro"],
 					["/api/besok", "./src/pages/api/besok.ts"],
 					["/api/innstillinger", "./src/pages/api/innstillinger.ts"],
 					["/api/auto-oppdatering", "./src/pages/api/auto-oppdatering.ts"],
