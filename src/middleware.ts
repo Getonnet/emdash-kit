@@ -103,6 +103,18 @@ main h1{font-family:var(--ek-heading)!important;font-weight:500!important;letter
 .ek-mailapps a{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--ek-line);border-radius:10px;background:var(--ek-card);color:var(--ek-ink);font-size:14px;font-weight:600;text-decoration:none;transition:border-color .15s,box-shadow .15s}
 .ek-mailapps a:hover{border-color:var(--ek-accent-ink);box-shadow:0 2px 8px color-mix(in srgb,var(--ek-shadow) 8%,transparent)}.ek-mailapps a:focus-visible{outline:2px solid var(--ek-accent-ink);outline-offset:2px}
 .ek-mailapps a.first{border-color:var(--ek-accent-ink);background:var(--ek-wash)}.ek-mailapps svg{width:18px;height:18px;flex-shrink:0}
+/* Ventende invitasjoner under Brukere (EmDash viser bare dem som har godtatt) */
+.ek-invites{margin-top:24px;border:1px solid var(--ek-line);border-radius:12px;background:var(--ek-card);overflow:hidden}
+.ek-invites h2{margin:0;padding:14px 16px;font-size:15px;font-weight:600;border-bottom:1px solid var(--ek-line)}
+.ek-invites h2 small{margin-left:6px;font-size:13px;font-weight:400;color:var(--ek-muted)}
+.ek-invite{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px;border-top:1px solid var(--ek-line)}.ek-invites h2+.ek-invite{border-top:0}
+.ek-invite .who{flex:1 1 220px;min-width:0}.ek-invite .who strong{display:block;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.ek-invite .who small{display:block;font-size:12px;color:var(--ek-muted)}
+.ek-invite .state{font-size:13px;color:var(--ek-muted);white-space:nowrap}.ek-invite .state.old{color:#b45309}
+.ek-invite .acts{display:flex;gap:6px;margin-left:auto}
+.ek-invite button{min-height:36px;padding:6px 12px;border:1px solid var(--ek-line);border-radius:8px;background:var(--ek-card);color:var(--ek-ink);font:inherit;font-size:13px;cursor:pointer}
+.ek-invite button:hover{border-color:var(--ek-line-strong);background:var(--ek-paper)}.ek-invite button:disabled{opacity:.6;cursor:wait}
+.ek-invite .msg{flex-basis:100%;margin:0;font-size:13px;color:var(--ek-accent-ink)}.ek-invite .msg.err{color:#b91c1c}
 /* Ingen toppbar i EmDash (som på /admin): «Vis nettsted» er et ikon ved logoen, Logg ut ligger på brukeren nederst. På mobil beholdes bare menyknappen */
 header.sticky:has(>[data-sidebar=trigger])>div:not(.ek-mbar){display:none!important}
 @media(min-width:768px){header.sticky:has(>[data-sidebar=trigger]){display:none!important}}
@@ -758,6 +770,98 @@ const tidy = () => {
 			const value = label?.nextElementSibling;
 			if (logins?.[email] && value) setText(value, day(logins[email]));
 		}
+		// Ventende invitasjoner (src/pages/api/invitasjoner.ts): under tabellen, med «Send på nytt» og «Trekk tilbake».
+		// Hentes på nytt når invitasjonsdialogen lukkes, og ellers hvert halve minutt.
+		const inv = (window.__ekInv ||= { at: 0, list: null, dialog: false, busy: false });
+		const dialogOpen = !!dialog;
+		if (inv.dialog && !dialogOpen) inv.at = 0;
+		inv.dialog = dialogOpen;
+		const loadInvites = () => {
+			inv.at = Date.now();
+			fetch("/api/invitasjoner", { credentials: "same-origin" })
+				.then((r) => (r.ok ? r.json() : null))
+				.then((d) => { if (d?.invites) { inv.list = d.invites; tidy(); } })
+				.catch(() => {});
+		};
+		if (!inv.busy && Date.now() - inv.at > 30000) loadInvites();
+		const tableBox = table?.closest("div.rounded-lg, div.rounded-xl, div.border") || table?.parentElement;
+		let box = document.querySelector(".ek-invites");
+		const list = inv.list || [];
+		const key = JSON.stringify(list) + document.documentElement.lang;
+		if (tableBox && list.length && (!box || box.dataset.key !== key || box.previousElementSibling !== tableBox) && !inv.busy) {
+			const nbI = document.documentElement.lang.startsWith("nb");
+			const tI = nbI
+				? { title: "Ventende invitasjoner", sub: "har ikke laget konto ennå", sent: "Invitert {d}", by: " av {n}", left: "Gyldig til {d}", expired: "Utløpt {d}", resend: "Send på nytt", revoke: "Trekk tilbake", resent: "Ny invitasjon sendt til {e}.", confirm: "Trekke tilbake invitasjonen til {e}? Lenken i e-posten slutter å virke.", failed: "Det gikk ikke. Prøv igjen." }
+				: { title: "Pending invites", sub: "haven't created an account yet", sent: "Invited {d}", by: " by {n}", left: "Valid until {d}", expired: "Expired {d}", resend: "Resend", revoke: "Revoke", resent: "New invite sent to {e}.", confirm: "Revoke the invite to {e}? The link in the email will stop working.", failed: "That didn't work. Try again." };
+			// Samme navn som i rollekolonnen i tabellen over
+			const levels = nbI ? { 50: "Administrasjon", 40: "Redaktør", 30: "Forfatter", 20: "Bidragsyter", 10: "Abonnent" } : { 50: "Administrator", 40: "Editor", 30: "Author", 20: "Contributor", 10: "Subscriber" };
+			const dI = (iso) => new Date(iso).toLocaleDateString(nbI ? "nb-NO" : "en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
+			if (!box) { box = document.createElement("section"); box.className = "ek-invites"; }
+			box.dataset.key = key;
+			const h = document.createElement("h2");
+			h.textContent = tI.title + " (" + list.length + ")";
+			const hs = document.createElement("small");
+			hs.textContent = tI.sub;
+			h.append(hs);
+			const rows = list.map((it) => {
+				const row = document.createElement("div");
+				row.className = "ek-invite";
+				const who = document.createElement("div");
+				who.className = "who";
+				const em = document.createElement("strong");
+				em.textContent = it.email;
+				const meta = document.createElement("small");
+				const role = levels[[50, 40, 30, 20, 10].find((r) => (it.role ?? 0) >= r) ?? 10];
+				meta.textContent = role + " · " + tI.sent.replace("{d}", dI(it.sentAt)) + (it.invitedBy ? tI.by.replace("{n}", it.invitedBy) : "");
+				who.append(em, meta);
+				const expired = new Date(it.expiresAt) < new Date();
+				const state = document.createElement("span");
+				state.className = "state" + (expired ? " old" : "");
+				state.textContent = (expired ? tI.expired : tI.left).replace("{d}", dI(it.expiresAt));
+				const acts = document.createElement("div");
+				acts.className = "acts";
+				const msg = document.createElement("p");
+				msg.className = "msg";
+				msg.setAttribute("role", "status");
+				msg.hidden = true;
+				const say = (text, err) => { msg.hidden = false; msg.className = "msg" + (err ? " err" : ""); msg.textContent = text; };
+				const btn = (label, run) => {
+					const b = document.createElement("button");
+					b.type = "button";
+					b.textContent = label;
+					b.addEventListener("click", async () => {
+						const all = row.querySelectorAll("button");
+						all.forEach((x) => (x.disabled = true));
+						inv.busy = true;
+						try { await run(); } catch { say(tI.failed, true); }
+						inv.busy = false;
+						all.forEach((x) => (x.disabled = false));
+					});
+					return b;
+				};
+				acts.append(
+					btn(tI.resend, async () => {
+						// Ny invitasjon via EmDash (samme e-post og rolle), så fjernes de eldre lenkene
+						const r = await pwPost("/_emdash/api/auth/invite", "POST", { email: it.email, role: it.role ?? undefined });
+						if (!r.ok) return say(r.data?.error?.message || tI.failed, true);
+						await pwPost("/api/invitasjoner", "DELETE", { email: it.email, keepLatest: true });
+						say(tI.resent.replace("{e}", it.email));
+						setTimeout(loadInvites, 4000);
+					}),
+					btn(tI.revoke, async () => {
+						if (!confirm(tI.confirm.replace("{e}", it.email))) return;
+						const r = await pwPost("/api/invitasjoner", "DELETE", { email: it.email });
+						if (!r.ok) return say(tI.failed, true);
+						inv.list = (inv.list || []).filter((x) => x.email !== it.email);
+						tidy();
+					}),
+				);
+				row.append(who, state, acts, msg);
+				return row;
+			});
+			box.replaceChildren(h, ...rows);
+			if (box.previousElementSibling !== tableBox) tableBox.after(box);
+		} else if (box && (!list.length || !tableBox)) box.remove();
 	}
 	// «Sjekk e-posten din» etter innloggingslenke: knapper som åpner de vanligste e-posttjenestene, riktig tjeneste først
 	const checkMail = [...document.querySelectorAll("h2")].find((h) => /^(Sjekk e-posten din|Check your email)$/.test(h.textContent.trim()));

@@ -1,5 +1,15 @@
 # Endringer
 
+## 1.10.0 – 9. des 2026
+
+Ingen endringer kreves i prosjektene.
+
+- **Ventende invitasjoner under Brukere:** EmDash viser bare brukere som har godtatt invitasjonen, så de som er
+  invitert men ikke har laget konto ennå, var usynlige (meldt av Tor). Nå står de i «Ventende invitasjoner» under
+  tabellen, med rolle, hvem som inviterte, når, og hvor lenge lenken gjelder (utløpte vises også). «Send på nytt»
+  sender en ny invitasjon med samme rolle og fjerner de gamle lenkene, «Trekk tilbake» gjør lenken ugyldig. Bare for
+  administratorer. API: `/api/invitasjoner`.
+
 ## 1.9.0 – 7. des 2026
 
 Ingen endringer kreves i prosjektene. Skjemaer kommer med i loggen når de sendes med `sendEmail` (se under).

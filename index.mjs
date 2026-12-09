@@ -335,6 +335,7 @@ export function defineKit(options = {}) {
 					["/api/passord", "./src/pages/api/passord.ts"],
 					["/api/passord/logg-inn", "./src/pages/api/passord-logg-inn.ts"],
 					["/api/passord/invitasjon", "./src/pages/api/passord-invitasjon.ts"],
+					["/api/invitasjoner", "./src/pages/api/invitasjoner.ts"],
 				];
 				for (const [pattern, entrypoint] of routes) injectRoute({ pattern, entrypoint: here(entrypoint), prerender: false });
 				addMiddleware({ entrypoint: here("./src/middleware.ts"), order: "pre" });
