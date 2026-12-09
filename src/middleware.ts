@@ -114,7 +114,8 @@ main h1{font-family:var(--ek-heading)!important;font-weight:500!important;letter
 .ek-invite .acts{display:flex;gap:6px;margin-left:auto}
 .ek-invite button{min-height:36px;padding:6px 12px;border:1px solid var(--ek-line);border-radius:8px;background:var(--ek-card);color:var(--ek-ink);font:inherit;font-size:13px;cursor:pointer}
 .ek-invite button:hover{border-color:var(--ek-line-strong);background:var(--ek-paper)}.ek-invite button:disabled{opacity:.6;cursor:wait}
-.ek-invite .msg{flex-basis:100%;margin:0;font-size:13px;color:var(--ek-accent-ink)}.ek-invite .msg.err{color:#b91c1c}
+/* Grønn for «sendt» (aksentfargen er rød hos noen, f.eks. GetOnNet, og ser da ut som en feil) */
+.ek-invite .msg{flex-basis:100%;margin:0;font-size:13px;color:${mode === "dark" ? "#4ade80" : "#15803d"}}.ek-invite .msg.err{color:${mode === "dark" ? "#f87171" : "#b91c1c"}}
 /* Ingen toppbar i EmDash (som på /admin): «Vis nettsted» er et ikon ved logoen, Logg ut ligger på brukeren nederst. På mobil beholdes bare menyknappen */
 header.sticky:has(>[data-sidebar=trigger])>div:not(.ek-mbar){display:none!important}
 @media(min-width:768px){header.sticky:has(>[data-sidebar=trigger]){display:none!important}}

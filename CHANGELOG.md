@@ -1,5 +1,12 @@
 # Endringer
 
+## 1.10.1 – 9. des 2026
+
+Ingen endringer kreves i prosjektene.
+
+- **Ventende invitasjoner:** «Ny invitasjon sendt til …» er grønn i stedet for i aksentfargen, som er rød hos noen
+  (f.eks. GetOnNet) og fikk meldingen til å se ut som en feil. Feilmeldinger er fortsatt røde, også i mørk modus.
+
 ## 1.10.0 – 9. des 2026
 
 Ingen endringer kreves i prosjektene.
