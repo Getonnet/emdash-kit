@@ -12,6 +12,7 @@ import { adminExtraCss, adminExtraJs } from "./admin-extra";
 import { autoLogoutOn } from "./innstillinger";
 import { accessFor, allows, SECURITY_PATH, TAB_PATHS, VIBE_CLIENT, VIEW_AS_COOKIE, type Access, type Tab } from "./roller";
 import { hasPassword } from "./passord";
+import { avatarFor, syncAvatars } from "./avatar";
 
 const ADMIN = "/_emdash/admin";
 
@@ -77,7 +78,7 @@ ${kit.brand.logo ? `img.h-10[src="${kit.brand.logo}"]{height:auto!important;widt
 .emdash-sidebar [data-sidebar=group-label]{margin-top:12px}
 .emdash-sidebar [data-sidebar=footer] p{display:none}
 .ek-user{display:flex;align-items:center;gap:11px;padding:14px 20px;border-top:1px solid var(--ek-line)}
-.ek-user .av,.ek-user-av{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border-radius:50%;background:var(--ek-wash);color:var(--ek-accent-ink);font:400 16px/1 var(--ek-heading)}
+.ek-user .av,.ek-user-av{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border-radius:50%;background:var(--ek-wash);color:var(--ek-accent-ink);font:400 16px/1 var(--ek-heading)}.ek-user .av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 .ek-user strong{display:block;font-size:13px;font-weight:600;color:var(--ek-ink);line-height:1.3}
 .ek-user small{display:block;font-size:11.5px;color:var(--ek-muted)}
 main h1{font-family:var(--ek-heading)!important;font-weight:500!important;letter-spacing:-.02em}
@@ -437,6 +438,12 @@ const tidy = () => {
 		const av = document.createElement("span");
 		av.className = "av";
 		av.textContent = u.initials;
+		if (u.avatar) {
+			const img = document.createElement("img");
+			img.src = u.avatar;
+			img.alt = "";
+			av.replaceChildren(img);
+		}
 		const text = document.createElement("div");
 		const name = document.createElement("strong");
 		name.textContent = u.name;
@@ -1137,6 +1144,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
 		const html = await response.text();
 		const headers = new Headers(response.headers);
 		headers.delete("content-length");
+		// GetOnNet-logoen som profilbilde for alle med GetOnNet-e-post (src/avatar.ts), før EmDash henter brukerne
+		await syncAvatars().catch(() => {});
 		// Brukeren til kortet nederst i menyen, og undertittel på riktig språk
 		const user = context.locals.user;
 		const name = user ? user.name || user.email : "";
@@ -1161,6 +1170,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 			? {
 					name,
 					initials,
+					avatar: avatarFor(user.email),
 					role: user.role,
 					email: user.email,
 					roleLabel: access ? roleNames[access.role] : "",

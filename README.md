@@ -24,6 +24,7 @@ Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [atti
   5 feil forsøk per e-post (30 per IP) på 15 minutter stenger innloggingen i 15 minutter. «Sist innlogget» under
   Brukere viser innloggingene med passord. En administrator kan sende «Send gjenopprettingslenke» under Brukere.
   Invitasjoner som ikke er godtatt ennå, står under «Ventende invitasjoner» på Brukere, med «Send på nytt» og «Trekk tilbake».
+  Brukere med e-post på `@getonnet.no` eller `@getonnet.agency` får GetOnNet-logoen som profilbilde.
 - **Utvidelser** (bare superadmin): installerte plugins med versjon, også kit-ens egne («emdash-kit · …» viser
   kit-versjonen), i menyen etter Tilganger.
 - **Automatisk utlogging ved midnatt** (norsk tid), med bryter under Innstillinger → Sikkerhet.

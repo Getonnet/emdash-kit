@@ -1,5 +1,14 @@
 # Endringer
 
+## 1.11.0 – 9. des 2026
+
+Ingen endringer kreves i prosjektene.
+
+- **GetOnNet-logoen som profilbilde:** alle brukere med e-post på `@getonnet.no` eller `@getonnet.agency` får den
+  røde «G»-en som profilbilde, både i EmDash (Brukere og der brukeren ellers vises) og på brukerkortet nederst i
+  menyen i EmDash og på `/admin` (ønsket av Tor). Settes av seg selv når admin åpnes, også for nye brukere, og
+  overskriver et annet profilbilde. Andre brukere beholder initialene. Domenene står i `src/avatar.ts`.
+
 ## 1.10.1 – 9. des 2026
 
 Ingen endringer kreves i prosjektene.
