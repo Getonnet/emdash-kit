@@ -1,5 +1,13 @@
 # Endringer
 
+## 1.11.1 – 10. des 2026
+
+Ingen endringer kreves i prosjektene.
+
+- **«Glemt passordet?» viste «Feil e-post eller passord.»** (meldt av Tor): etter at innloggingslenken var sendt,
+  skjulte kit-en EmDash sin «Sjekk e-posten din» og viste passordskjemaet igjen. Nettleseren fylte da inn det
+  lagrede passordet og prøvde å logge inn med det. Nå står bekreftelsen, og lenken på e-post virker som før.
+
 ## 1.11.0 – 9. des 2026
 
 Ingen endringer kreves i prosjektene.

@@ -590,7 +590,9 @@ const tidy = () => {
 	const pwCard = document.querySelector("div.rounded-lg.shadow-sm.p-6");
 	// Innlogging: passnøkkel-knappen byttes med e-post og passord. «Glemt passordet?» åpner EmDash sin innloggingslenke.
 	if (pwCard && location.pathname === "${ADMIN}/login") {
-		const passkeyView = [...pwCard.children].find((c) => c.matches(".space-y-6") && !c.hasAttribute("data-ek"));
+		// Passnøkkel-visningen er .space-y-6. «Sjekk e-posten din» etter «Glemt passordet?» er .space-y-6.text-center og
+		// skal stå: ellers kom passordskjemaet tilbake, og nettleseren fylte inn og prøvde det lagrede passordet
+		const passkeyView = [...pwCard.children].find((c) => c.matches(".space-y-6:not(.text-center)") && !c.hasAttribute("data-ek"));
 		let form = pwCard.querySelector("form[data-ek=passord]");
 		// Byttet språk på innloggingssiden: lag skjemaet på nytt med riktige tekster
 		if (form && form.dataset.lang !== document.documentElement.lang) { form.remove(); form = null; }
