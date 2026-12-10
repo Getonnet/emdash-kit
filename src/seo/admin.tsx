@@ -11,6 +11,7 @@
 // (se README, «SEO-sjekk i editoren»). Hooks-filen kjører i nettleseren i admin.
 import * as React from "react";
 import { seo, hooks as siteHooks } from "virtual:emdash-kit/seo";
+import { NAME_FIELDS, nameInTitle, titleWithName } from "./title";
 import {
 	LIMITS,
 	INDEX_GUARD_CAP,
@@ -104,7 +105,7 @@ Object.assign(SITE, {
 
 // SEO- og AI-feltene (samme slugger som Attitude, så innholdet der virker videre)
 const F = { keyword: "fokusord", synonyms: "fokusord_synonymer", shortAnswer: "kort_svar", faq: "faq", schemaType: "schema_type", author: "forfatter" } as const;
-const AI_FIELDS = new Set<string>(Object.values(F));
+const AI_FIELDS = new Set<string>([...Object.values(F), ...Object.values(NAME_FIELDS)]);
 
 const str = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
 const arr = (v: unknown): any[] => (Array.isArray(v) ? v : []);
@@ -122,6 +123,8 @@ export interface SeoContext {
 	labels: Record<string, string>;
 	/** SEO-tittelen fra SEO-panelet (tom hvis ikke satt) */
 	seoTitle: string;
+	/** Skal nettstedets navn stå bak tittelen (samlingens standard og avkrysningen i admin)? */
+	nameInTitle: boolean;
 }
 
 /** Feltene med innhold (alt utenom SEO- og AI-feltene og adressen) */
@@ -143,17 +146,17 @@ function allHeadings(value: unknown, out: Heading[] = []): Heading[] {
 /** Er verdien et bildefelt (med mimeType image/…)? */
 const isImageValue = (v: unknown) => isObj(v) && typeof v.mimeType === "string" && v.mimeType.startsWith("image/") && !!(v.id || v.src);
 
-/** Legger til nettstedets navn bak tittelen (som de fleste nettsidene gjør), med mindre det allerede står der */
-const withBrand = (t: string) => {
-	const title = t.replace(/\s+/g, " ").trim();
-	if (!title) return seo.brand;
-	return seo.brand && title.toLowerCase().includes(seo.brand.toLowerCase()) ? title : `${title} | ${seo.brand}`;
-};
+/** Nettstedets navn bak tittelen, som samlingen og avkrysningen i admin sier (title.ts), med mindre det står der allerede */
+const withBrand = (t: string, c: SeoContext) =>
+	titleWithName(t, { [NAME_FIELDS.add]: c.nameInTitle }, { name: seo.siteName ?? seo.brand, defaultOn: false, separator: seo.collections[c.collection]?.titleSeparator });
+
+/** Samlingens standard for navnet bak tittelen (seo.collections.<samling>.nameInTitle, standard på) */
+const nameDefault = (collection: string) => seo.collections[collection]?.nameInTitle ?? true;
 
 const defaults = {
 	h1: (c: SeoContext) => str(c.fields.title).trim(),
 	/** Fanetittelen (<title>) nettsiden lager av SEO-tittelen, eller av sidetittelen når SEO-tittel er tom */
-	title: (c: SeoContext) => withBrand(c.seoTitle || run("h1", c) || c.slug),
+	title: (c: SeoContext) => withBrand(c.seoTitle || run("h1", c) || c.slug, c),
 	path: (c: SeoContext) => {
 		const base = seo.paths[c.collection] ?? `/${c.collection}/`;
 		const prefix = c.locale && c.locale !== seo.defaultLocale ? `/${c.locale}` : "";
@@ -214,6 +217,13 @@ function fieldDefs(collection: string) {
 	if (c?.schemaTypes.length)
 		defs.push({ slug: F.schemaType, label: "Schema-type (hva siden er, for Google og AI-søk)", type: "select", translatable: false, validation: { options: [...c.schemaTypes] } });
 	if (c?.author) defs.push({ slug: F.author, label: "Forfatter (navnet på personen som skrev teksten)", type: "string", translatable: false });
+	// Avkrysningen går mot samlingens standard, så en tom boks alltid betyr standarden (title.ts)
+	const name = seo.siteName ?? seo.brand;
+	defs.push(
+		nameDefault(collection)
+			? { slug: NAME_FIELDS.remove, label: `Uten «${name}» bak tittelen (i fanen og i Google)`, type: "boolean", translatable: false }
+			: { slug: NAME_FIELDS.add, label: `Med «${name}» bak tittelen (i fanen og i Google)`, type: "boolean", translatable: false },
+	);
 	return defs;
 }
 const FIELD_SLUGS = (collection: string) => fieldDefs(collection).map((d) => String(d.slug));
@@ -731,7 +741,7 @@ function SeoFeedbackPanel(props: PanelProps) {
 	const slug = str(fields.slug).trim();
 	const seoTitle = str(fields["seo.title"]).trim();
 	const seoDescription = str(fields["seo.description"]).trim();
-	const ctx: SeoContext = { collection, fields, slug, locale, labels, seoTitle };
+	const ctx: SeoContext = { collection, fields, slug, locale, labels, seoTitle, nameInTitle: nameInTitle(fields, nameDefault(collection)) };
 	const titleIsFallback = !seoTitle;
 	const effectiveTitle = run("title", ctx);
 	const autoDescription = run("description", ctx);

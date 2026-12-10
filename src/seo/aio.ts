@@ -3,6 +3,9 @@
 // Brukes i prosjektets maler: import { readAio, faqPageJsonLd, pageJsonLd, jsonLdHtml } from "@getonnet/emdash-kit/seo".
 // Feltene legges til med knappen i SEO-sjekken i admin (se README, «SEO-sjekk i editoren»).
 // Fra Attitude Tattoo Studio (src/lib/aio.ts, Tor), flyttet til kit-en i 1.8.0.
+// Nettstedets navn bak tittelen (titleWithName, nameInTitle) ligger i title.ts og eksporteres herfra også.
+
+export { NAME_FIELDS, nameInTitle, titleWithName, type TitleOptions } from "./title";
 
 export interface FaqItem {
 	question: string;

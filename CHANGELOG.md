@@ -1,5 +1,16 @@
 # Endringer
 
+## 1.12.0 – 10. des 2026
+
+Ingen endringer kreves i prosjektene. For å bruke valget: se under.
+
+- **Nettstedets navn bak tittelen, valgt per side** (ønsket av Marius hos Attitude): SEO-sjekken legger til et
+  avkrysningsfelt med «Legg til feltene». Hver samling har en standard, `seo.collections.<samling>.nameInTitle`
+  (standard på), og boksen går mot den: «Uten «Navn» bak tittelen» når standarden er på, «Med «Navn» bak
+  tittelen» når den er av. Google-forhåndsvisningen følger valget. `seo.siteName` (standard `brand.name`) er navnet,
+  `titleSeparator` per samling skillet (standard « | »). Nettsiden gjør det samme med `titleWithName` fra
+  `@getonnet/emdash-kit/seo` i malen (README, «SEO-sjekk i editoren»). Hooks får `ctx.nameInTitle`.
+
 ## 1.11.1 – 10. des 2026
 
 Ingen endringer kreves i prosjektene.

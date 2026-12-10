@@ -224,7 +224,8 @@ seo: {
 	hosts: ["kunde.getonnet.cloud"], // andre adresser som også er nettstedet (interne lenker, kanonisk URL)
 	places: ["Oslo", "Norge"], // steder som teller som konkrete fakta i teksten (standard: Norge, Norway)
 	collections: ["artikler", "sider"], // standard: artikler og sider
-	// eller per samling: { artikler: {}, sider: { schemaTypes: ["WebPage", "FAQPage", "Service"], path: "/" }, artister: { author: false } }
+	// eller per samling: { artikler: { nameInTitle: false }, sider: { schemaTypes: ["WebPage", "FAQPage", "Service"], path: "/" }, artister: { author: false, titleSeparator: " — " } }
+	siteName: "Kunde AS", // navnet bak tittelen (standard: brand.name)
 	people: { collection: "artister", shortField: "kortnavn" }, // valgfritt: personene på nettstedet (forfattere)
 	callToAction: "Bestill time i dag", // eksempelet i tipsene om metabeskrivelse
 	defaultLocale: "nb",
@@ -245,6 +246,26 @@ administratorer, som legger dem til (bare nye, valgfrie felt; ingenting endres e
 | `faq` (`sporsmal`, `svar`) | repeater | spørsmål og svar på siden og som FAQPage |
 | `schema_type` | valg | hva siden er (schema.org) |
 | `forfatter` | tekst | hvem som skrev teksten (ikke på personsamlingen) |
+| `tittel_uten_navn` eller `tittel_med_navn` | avkrysning | nettstedets navn bak tittelen på akkurat denne siden (se under) |
+
+**Navnet bak tittelen** (fra 1.12.0). Fanetittelen er SEO-tittelen med `siteName` bak («Smerteskala | Kunde AS»).
+Hver samling har en standard, `nameInTitle` (standard `true`), og hver side et avkrysningsfelt som går mot
+standarden, så en tom boks alltid betyr standarden:
+
+| Standard | Feltet i admin | Krysset av |
+|---|---|---|
+| `nameInTitle: true` | «Uten «Kunde AS» bak tittelen» (`tittel_uten_navn`) | bare SEO-tittelen |
+| `nameInTitle: false` | «Med «Kunde AS» bak tittelen» (`tittel_med_navn`) | SEO-tittelen med navnet bak |
+
+Google-forhåndsvisningen i panelet følger dette. Nettsiden må gjøre det samme i malen (`titleSeparator` er skillet,
+standard « | »):
+
+```astro
+---
+import { titleWithName } from "@getonnet/emdash-kit/seo";
+const title = titleWithName(entry.data.seo?.title || entry.data.title, entry.data, { name: "Kunde AS", defaultOn: false });
+---
+```
 
 **På nettsiden** (sidemalene i prosjektet) gjøres feltene om til JSON-LD med hjelperne i kit-en:
 
@@ -264,12 +285,12 @@ const graph = [
 
 **Hooks.** Panelet gjetter hva nettsiden viser ut fra feltene. Stemmer ikke det, kan `seo.hooks` (kjører i
 nettleseren) overstyre. Hver funksjon får `(ctx, standard)`, der `ctx` er `{ collection, fields, slug, locale, labels,
-seoTitle }` og `standard(ctx)` gir kit-ens svar; returnerer den `undefined`, brukes standardsvaret.
+seoTitle, nameInTitle }` og `standard(ctx)` gir kit-ens svar; returnerer den `undefined`, brukes standardsvaret.
 
 | Hook | Gir | Standard |
 |---|---|---|
 | `h1` | hovedoverskriften | feltet `title` |
-| `title` | fanetittelen (`<title>`) | SEO-tittel eller H1, med nettstedets navn bak |
+| `title` | fanetittelen (`<title>`) | SEO-tittel eller H1, med nettstedets navn bak når siden skal ha det (`ctx.nameInTitle`) |
 | `path` | adressen til siden | `path` + sluggen (med `/en` o.l. foran for andre språk) |
 | `headings`, `body`, `images` | overskrifter, brødtekst, bilder | alle innholdsfelt |
 | `shareImage` | bildefeltet som blir delingsbilde | `featured_image`, ellers første bildefelt |

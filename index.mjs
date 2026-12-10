@@ -131,7 +131,7 @@ const DEFAULTS = {
 	// JPEG forblir JPEG, PNG og WebP blir WebP (gjennomsiktighet beholdes). GIF og SVG endres ikke. false = av.
 	images: { maxSize: 2560, quality: 0.82 },
 	// SEO-sjekk i sidefeltet i editoren (SEO-score, AI-synlighet, Google-forhåndsvisning, råd). false = av, true = standard.
-	// { collections, people, domain, hosts, places, callToAction, defaultLocale, hooks }: se README, «SEO-sjekk i editoren».
+	// { collections, people, domain, hosts, places, siteName, callToAction, defaultLocale, hooks }: se README, «SEO-sjekk i editoren».
 	seo: false,
 };
 
@@ -163,7 +163,15 @@ function seoSetup(config) {
 		const schemaTypes = opts?.schemaTypes ?? SEO_SCHEMA_TYPES[kind];
 		if (!Array.isArray(schemaTypes) || schemaTypes.some((t) => typeof t !== "string" || !/^[A-Z][A-Za-z]+$/.test(t)))
 			throw new Error(`[emdash-kit] seo.collections.${slug}.schemaTypes må være en liste med schema.org-typer (f.eks. "WebPage")`);
-		collections[slug] = { schemaTypes, author: opts?.author ?? kind !== "people" };
+		if (opts?.nameInTitle !== undefined && typeof opts.nameInTitle !== "boolean")
+			throw new Error(`[emdash-kit] seo.collections.${slug}.nameInTitle må være true eller false`);
+		collections[slug] = {
+			schemaTypes,
+			author: opts?.author ?? kind !== "people",
+			// Nettstedets navn bak tittelen som standard (avkrysningsfeltet i admin går mot dette), og skillet foran navnet
+			nameInTitle: opts?.nameInTitle ?? true,
+			titleSeparator: opts?.titleSeparator ?? " | ",
+		};
 		paths[slug] = opts?.path ?? c.urlBase ?? (c === pages ? "/" : `/${slug}/`);
 	}
 	return {
@@ -180,6 +188,8 @@ function seoSetup(config) {
 		// Steder som teller som konkrete fakta i teksten (AI-synlighet), f.eks. ["Oslo", "Grünerløkka"]
 		places: s.places ?? ["Norge", "Norway"],
 		brand: config.brand.name,
+		// Navnet bak tittelen (fanetittel og Google), f.eks. "Kunde AS" når brand.name er kortere
+		siteName: s.siteName ?? config.brand.name,
 		icon: config.brand.icon || config.brand.favicon || "",
 		defaultLocale: s.defaultLocale ?? "nb",
 		callToAction: s.callToAction ?? "Ta kontakt i dag",

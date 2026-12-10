@@ -7,7 +7,7 @@ declare module "virtual:emdash-kit/config" {
 // SEO-sjekken i editoren (src/seo/admin.tsx): oppsettet fra defineKit({ seo }) og prosjektets seo.hooks
 declare module "virtual:emdash-kit/seo" {
 	export const seo: {
-		collections: Record<string, { schemaTypes: string[]; author: boolean }>;
+		collections: Record<string, { schemaTypes: string[]; author: boolean; nameInTitle: boolean; titleSeparator: string }>;
 		/** Adressen foran sluggen per samling, f.eks. { artikler: "/artikler/", sider: "/" } */
 		paths: Record<string, string>;
 		/** Navnet på én oppføring per samling (Side, Artikkel …) */
@@ -20,6 +20,8 @@ declare module "virtual:emdash-kit/seo" {
 		hosts: string[];
 		places: string[];
 		brand: string;
+		/** Navnet bak tittelen (seo.siteName, standard brand.name) */
+		siteName: string;
 		icon: string;
 		defaultLocale: string;
 		callToAction: string;
