@@ -1,5 +1,20 @@
 # Endringer
 
+## 1.13.0 – 11. des 2026
+
+Ingen endringer kreves i prosjektene. Lagrede SEO-data (SEO-tittel, beskrivelse, fokusord, kort svar, FAQ, schema-type,
+forfatter, navnet bak tittelen) brukes som før; ingen felt endres eller slettes.
+
+- **SEO-sjekken er på som standard** (ønsket av Tor etter Mitek): `seo` er nå `true` uten at prosjektet setter det,
+  så alle nettsteder på kit-en får SEO-score, AI-synlighet og Google-forhåndsvisning når man redigerer artikler og
+  sider. Nettsteder uten `seo` i `defineKit` (Børsball, Magic of Norway, Trening for deg) får panelet ved neste
+  oppdatering; feltene det bruker legges til med «Legg til feltene» (administratorer). Sett gjerne `seo.domain`,
+  `seo.places` og `seo.callToAction` for nettstedet.
+- **Vakt:** `seo: false` gir en advarsel i byggingen («SEO-sjekken i editoren er slått av»). README har en sjekkliste
+  for nye nettsteder, og how-to-PDF-en sier det samme i promptene og i en merknad under dem.
+- **Ingen dobbel sjekk:** har prosjektet en egen SEO-sjekk i editoren (et plugin-panel med «SEO» i navnet, som
+  Attitude sin `src/seo-feedback`), vises bare den.
+
 ## 1.12.0 – 10. des 2026
 
 Ingen endringer kreves i prosjektene. For å bruke valget: se under.

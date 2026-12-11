@@ -130,9 +130,10 @@ const DEFAULTS = {
 	// Bilder komprimeres i nettleseren før de lastes opp i EmDash: lengste side høyst maxSize piksler,
 	// JPEG forblir JPEG, PNG og WebP blir WebP (gjennomsiktighet beholdes). GIF og SVG endres ikke. false = av.
 	images: { maxSize: 2560, quality: 0.82 },
-	// SEO-sjekk i sidefeltet i editoren (SEO-score, AI-synlighet, Google-forhåndsvisning, råd). false = av, true = standard.
+	// SEO-sjekk i sidefeltet i editoren (SEO-score, AI-synlighet, Google-forhåndsvisning, råd). På som standard fra 1.13.0
+	// (artikler og sider), så alle nye nettsteder får den. false = av (byggingen advarer).
 	// { collections, people, domain, hosts, places, siteName, callToAction, defaultLocale, hooks }: se README, «SEO-sjekk i editoren».
-	seo: false,
+	seo: true,
 };
 
 // Schema-typene som foreslås i feltet Schema-type når samlingen ikke har egne (den første er forslaget)
@@ -253,6 +254,12 @@ export function defineKit(options = {}) {
 	}
 	if (!config.brand.logo) console.warn("[emdash-kit] brand.logo mangler: navnet vises som tekst i menyen");
 	const seo = config.seo ? seoSetup(config) : null;
+	// Vakt: hvert nettsted skal ha SEO-sjekken (Mitek manglet den, des. 2026). Av bare når prosjektet ber om det.
+	if (!seo)
+		console.warn(
+			"[emdash-kit] SEO-sjekken i editoren er slått av (seo: false). Alle GetOnNet-nettsteder skal ha den: fjern seo: false, " +
+				"eller sett seo: { domain, places } (se README, «SEO-sjekk i editoren»).",
+		);
 
 	const plugins = [];
 	if (config.email?.from) {
@@ -374,6 +381,23 @@ export function defineKit(options = {}) {
 											(seoHooksPath ? `export * as hooks from ${JSON.stringify(seoHooksPath)};\n` : `export const hooks = {};\n`)
 										);
 									return null;
+								},
+								// Har prosjektet en egen SEO-sjekk i editoren (f.eks. Attitude, src/seo-feedback), vises bare den:
+								// kit-ens panel tas ut av EmDash sin liste over plugin-paneler, så editoren ikke får to.
+								transform: (code, id) => {
+									if (!seo || id !== "\0virtual:emdash/admin-registry" || !code.includes('"emdash-kit-seo"')) return null;
+									return (
+										code +
+										`\n;(() => {\n` +
+										`\tconst own = pluginAdmins["emdash-kit-seo"];\n` +
+										`\tconst other = Object.entries(pluginAdmins).find(([id, m]) => id !== "emdash-kit-seo" && Array.isArray(m?.contentEditorPanels) &&\n` +
+										`\t\tm.contentEditorPanels.some((p) => /seo/i.test(String(p?.id ?? "") + " " + String(p?.title ?? ""))));\n` +
+										`\tif (own && other) {\n` +
+										`\t\tpluginAdmins["emdash-kit-seo"] = { ...own, contentEditorPanels: [] };\n` +
+										`\t\tconsole.info("[emdash-kit] Prosjektet har en egen SEO-sjekk (" + other[0] + "), så kit-ens vises ikke.");\n` +
+										`\t}\n` +
+										`})();\n`
+									);
 								},
 							},
 							emdashNb({ brandName: config.brand.name, extraTranslations: translationsPath }),

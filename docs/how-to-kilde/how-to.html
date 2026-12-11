@@ -156,7 +156,7 @@ const kit = defineKit({
 				<tr><td><b>Dark admin · more collections</b></td><td><code>brand.mode: "dark"</code> · <code>collections.extra</code> <span class="new">1.2</span></td></tr>
 				<tr><td><b>Image upload</b></td><td><code>images</code>: max size and quality, or <code>false</code> <span class="new">1.3</span></td></tr>
 				<tr><td><b>Tracking scripts</b></td><td><code>scripts</code>: GTM etc. under Innstillinger → SEO, or <code>false</code> <span class="new">1.3</span></td></tr>
-				<tr><td><b>SEO check</b></td><td><code>seo</code>: SEO and AI scores in the editor <span class="new">1.8</span></td></tr>
+				<tr><td><b>SEO check</b></td><td><code>seo</code>: SEO and AI scores in the editor, <b>on by default</b>; set <code>domain</code>, <code>places</code> <span class="new">1.13</span></td></tr>
 				<tr><td><b>Names · emails</b></td><td><code>collections</code>: slug, URL, nb/en · <code>email</code>: sender, wordmark</td></tr>
 				<tr><td><b>The website itself</b></td><td>Pages, templates, 404: in the site's <code>src/</code>, never in the kit</td></tr>
 			</table>
@@ -204,6 +204,8 @@ const kit = defineKit({
 - GitHub repo: <span class="r">[Getonnet/repo-name]</span> (empty, created by me)
 
 Page templates use getSeoMeta + EmDashHead/BodyStart/BodyEnd (SEO fields and tracking scripts).
+Keep the kit's SEO check on (seo: { domain, places, callToAction }, never seo: false) and confirm
+the SEO and AI scores and the Google preview show when editing a page and an article.
 Set up deploys like getonnet-emdash, and copy maler/oppdater-emdash.yml from the kit (09:00).
 Don't change emdash-kit or other sites (getonnet-emdash, attitude-tattoo, borsball-landing,
 magicofnorway-forside, aesto, trening-for-deg). Check /admin on desktop and phone width,
@@ -221,6 +223,7 @@ read its README first), the same way getonnet-emdash was built from getonnet.no.
 - <span class="r">[Blog/news at /… → "artikler" collection]</span> (or: no articles)
 - Kit config taken from the site: colours, fonts, logo and icon, company line
 - Visit counter (BESOK) on every page; SEO fields, and EmDashHead/BodyStart/BodyEnd for tracking
+- The kit's SEO check stays on (seo.domain, seo.places); add seo.hooks if pages are blocks/templates
 - noindex until launch; NETTSTED = <span class="r">[domain]</span> when it goes live
 - Files over 25 MiB in R2; keep the Worker under 3 MB (large templates as static files)
 - Address: <span class="r">[client]</span>.getonnet.cloud, Cloudflare Getonnet AS, D1 + R2 in Western Europe
@@ -230,6 +233,7 @@ Set up deploys like getonnet-emdash and copy maler/oppdater-emdash.yml from the 
 page with the original on desktop and phone before publishing, and ask me before creating
 anything in Cloudflare.</pre>
 	<p class="small">Works for any static site: an HTML export, a WordPress/Elementor site, Webflow, or files in a folder. Editors can then change texts and images in EmDash while the design stays the same.</p>
+	<p class="small"><b>Every site gets the SEO check</b> (on by default from kit 1.13). After the first deploy, edit a page and an article: the sidebar shows «SEO-sjekk» with the SEO and AI scores and a Google preview. Fields missing? Click <b>Legg til feltene</b>. No panel? <code>seo</code> must not be <code>false</code> (the build warns).</p>
 	<div class="foot"><span>emdash-kit how-to</span><span>4 / 7</span></div>
 </section>
 

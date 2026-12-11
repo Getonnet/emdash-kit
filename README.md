@@ -3,7 +3,7 @@
 Felles EmDash-oppsett for GetOnNet-prosjekter. Samme kontrollpanel og admin som AESTO og Trening For Deg, men som
 én pakke: hvert prosjekt setter bare sine egne farger, navn og samlinger, og får forbedringer automatisk.
 
-Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [attitude-tattoo](https://github.com/Getonnet/attitude-tattoo) (mørk modus, ekstra samling, e-post med logo), [borsball-landing](https://github.com/Getonnet/borsball-landing), [magicofnorway-forside](https://github.com/Getonnet/magicofnorway-forside) og [trening-for-deg](https://github.com/Getonnet/trening-for-deg) (booking som egen side i admin).
+Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [attitude-tattoo](https://github.com/Getonnet/attitude-tattoo) (mørk modus, ekstra samling, e-post med logo), [borsball-landing](https://github.com/Getonnet/borsball-landing), [magicofnorway-forside](https://github.com/Getonnet/magicofnorway-forside), [trening-for-deg](https://github.com/Getonnet/trening-for-deg) (booking som egen side i admin) og [9866-mitek-emdash](https://github.com/Getonnet/9866-mitek-emdash) (SEO-sjekk med egne hooks for blokkbaserte sider).
 
 **Kom i gang:** [How-to (PDF, 7 sider)](docs/emdash-kit-how-to.pdf) – ferdige prompter (også for å gjøre et statisk nettsted om til EmDash), hva hvert nettsted setter selv (farger, logo, skrift, egne tilpasninger), sjekkliste, do's and don'ts og skjermbilder. Kilden ligger i `docs/how-to-kilde/`.
 
@@ -46,7 +46,7 @@ Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [atti
   sidemalene (`getSeoMeta` og `<EmDashHead>`), se under.
 - **SEO-sjekk i editoren**: et panel i sidefeltet når man redigerer en side eller artikkel, med SEO-score og
   AI-synlighet, forhåndsvisning i Google (PC og mobil), fokusord, overskrifter, bilder, lenker, like titler, kort svar,
-  FAQ, schema-type og forfatter. Administratorer kan legge til feltene med én knapp. `seo`
+  FAQ, schema-type og forfatter. Administratorer kan legge til feltene med én knapp. På som standard (fra 1.13.0). `seo`
 - **Vibe Editor** følger med (installeres sammen med kit-en) og er koblet inn. Vises også for dem som logger inn via `/admin`.
 
 Det som er spesielt for nettstedet (sidene, malene, artikkelsidene, 404-siden osv.) ligger i prosjektet.
@@ -90,8 +90,8 @@ const kit = defineKit({
 	// Fra 1.3.0, valgfrie (standardverdiene vises):
 	images: { maxSize: 2560, quality: 0.82 }, // false: ingen komprimering ved opplasting
 	scripts: true, // false: ingen felt for egne skript under Innstillinger → SEO
-	// Fra 1.8.0, valgfritt: SEO-sjekk i editoren (se «SEO-sjekk i editoren» under)
-	// seo: { domain: "kunde.no", places: ["Oslo", "Norge"] },
+	// SEO-sjekk i editoren, på som standard fra 1.13.0 (se «SEO-sjekk i editoren» under). Sett domene og steder:
+	seo: { domain: "kunde.no", places: ["Oslo", "Norge"], callToAction: "Bestill time i dag" },
 	// Fra 1.2.0, alle valgfrie:
 	// brand.mode: "dark", brand.headingWeight: 600
 	// collections.extra: [{ slug: "artister", tab: "artister", urlBase: "/artist/", icon: "user", nb: {…}, en: {…} }]
@@ -121,6 +121,21 @@ import { BESOK } from "@getonnet/emdash-kit/besok";
 ```
 
 `wrangler.jsonc` trenger bindingene `DB` (D1), `MEDIA` (R2), `EMAIL` (`send_email`) og variabelen `NETTSTED`.
+
+### Sjekkliste for nytt nettsted
+
+Før et nytt nettsted vises for kunden:
+
+1. **SEO-sjekken er på.** `seo` står ikke som `false` i `defineKit` (byggingen advarer «SEO-sjekken i editoren er
+   slått av» hvis den gjør det), og `seo.domain`, `seo.places` og `seo.callToAction` er satt for kunden.
+2. **Den virker i admin.** Åpne en side og en artikkel i EmDash. I sidefeltet står «SEO-sjekk» med to scorer (SEO og
+   AI-synlighet) og Google-forhåndsvisningen. Står det «Noen SEO- og AI-felt mangler», klikk «Legg til feltene»
+   (som administrator) og last inn på nytt.
+3. **Forhåndsvisningen stemmer med nettsiden.** Tittelen i forhåndsvisningen er den samme som `<title>` på siden, og
+   avkrysningen «Uten/Med «Navn» bak tittelen» endrer begge. Bruker sidene blokker eller maler i stedet for
+   portableText, lag `seo.hooks` (se under) så panelet ser det besøkende ser.
+4. **Malene bruker SEO-feltene:** `getSeoMeta` og `<EmDashHead>` (se «SEO, skript og bilder i sidemalene»), og
+   `readAio`/`pageJsonLd`/`faqPageJsonLd` for kort svar og FAQ.
 
 ### Hooks (prosjektets tilpasninger)
 
@@ -215,8 +230,10 @@ await sendEmail("skjema", { from, to, replyTo, subject, text, html, attachments 
 
 ## SEO-sjekk i editoren
 
-Fra 1.8.0 (laget av Tor for Attitude Tattoo Studio). Slås på med `seo` i `defineKit`, og vises da i sidefeltet når
-man redigerer artikler og sider. Sjekkene er veiledende og endrer ingenting på siden.
+Fra 1.8.0 (laget av Tor for Attitude Tattoo Studio), på som standard fra 1.13.0. Vises i sidefeltet når man
+redigerer artikler og sider (eller samlingene i `seo.collections`). Sjekkene er veiledende og endrer ingenting på
+siden. `seo: false` slår den av, men byggingen advarer da, for alle GetOnNet-nettsteder skal ha den. Har prosjektet en
+egen SEO-sjekk i editoren (en plugin med et panel som heter noe med «SEO», som Attitude), vises bare den.
 
 ```js
 seo: {
@@ -233,8 +250,9 @@ seo: {
 },
 ```
 
-`seo: true` gir standardene. `path` er adressen foran sluggen (standard: `urlBase`, `/` for sider). Schema-typene
-er standard `Article`, `BlogPosting`, `NewsArticle`, `FAQPage` for artikler og `WebPage`, `FAQPage`, `Service` for sider.
+Uten `seo` (eller med `seo: true`) brukes standardene. `path` er adressen foran sluggen (standard: `urlBase`, `/` for
+sider). Schema-typene er standard `BlogPosting`, `Article`, `FAQPage`, `WebPage` for artikler og `WebPage`, `FAQPage`,
+`Service` for sider (den første foreslås).
 
 **Feltene.** Sjekkene bruker disse feltene på samlingen. Mangler de, viser panelet en knapp «Legg til feltene» for
 administratorer, som legger dem til (bare nye, valgfrie felt; ingenting endres eller slettes):
