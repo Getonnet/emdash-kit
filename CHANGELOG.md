@@ -1,5 +1,15 @@
 # Endringer
 
+## 1.13.1 – 11. des 2026
+
+Ingen endringer kreves i prosjektene.
+
+- **Admin lagres aldri i Cloudflare-cachen.** Har prosjektet Astro-cache med `routeRules` (f.eks. Mitek:
+  `"/[slug]": { maxAge: 300, swr: 3600 }`), traff regelen også kontrollpanelet på `/admin`. Svaret «gå til innloggingen»
+  ble lagret, så innloggede brukere ble sendt til innloggingen i ring, og en innlogget brukers kontrollpanel kunne i
+  verste fall bli vist til andre. Middlewaren slår nå av cachen for `/admin` og `/_emdash` (`context.cache.set(false)`),
+  og Astro sender da `no-store`.
+
 ## 1.13.0 – 11. des 2026
 
 Ingen endringer kreves i prosjektene. Lagrede SEO-data (SEO-tittel, beskrivelse, fokusord, kort svar, FAQ, schema-type,

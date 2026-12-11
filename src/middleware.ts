@@ -1064,6 +1064,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	const moved = redirectToCanonical(context.url);
 	if (moved) return moved;
 
+	// Admin (/admin og /_emdash) skal aldri lagres i Cloudflare-cachen. Har prosjektet routeRules med Astro-cache
+	// (f.eks. "/[slug]": { maxAge: 300 }), treffer de også /admin, og da fikk alle samme svar: innloggede ble sendt
+	// til innloggingen i ring, og en innlogget brukers kontrollpanel kunne bli vist til andre.
+	if (pathname === "/admin" || pathname.startsWith("/admin/") || pathname.startsWith(ADMIN)) {
+		try {
+			(context as { cache?: { set?: (v: false) => void } }).cache?.set?.(false);
+		} catch {}
+	}
+
 	// Norsk som standard i EmDash-admin, som på /admin. Uten valgt språk velger EmDash nettleserens språk (ofte
 	// engelsk), og da blir admin halvt norsk og halvt engelsk. Brukeren kan bytte under Innstillinger → Språk.
 	const navigation = context.request.headers.get("sec-fetch-mode") === "navigate" || (context.request.headers.get("accept") ?? "").includes("text/html");
