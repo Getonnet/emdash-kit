@@ -3,7 +3,7 @@
 Felles EmDash-oppsett for GetOnNet-prosjekter. Samme kontrollpanel og admin som AESTO og Trening For Deg, men som
 én pakke: hvert prosjekt setter bare sine egne farger, navn og samlinger, og får forbedringer automatisk.
 
-Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [attitude-tattoo](https://github.com/Getonnet/attitude-tattoo) (mørk modus, ekstra samling, e-post med logo), [borsball-landing](https://github.com/Getonnet/borsball-landing), [magicofnorway-forside](https://github.com/Getonnet/magicofnorway-forside), [trening-for-deg](https://github.com/Getonnet/trening-for-deg) (booking som egen side i admin) og [9866-mitek-emdash](https://github.com/Getonnet/9866-mitek-emdash) (SEO-sjekk med egne hooks for blokkbaserte sider).
+Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [attitude-tattoo](https://github.com/Getonnet/attitude-tattoo) (mørk modus, ekstra samling, e-post med logo), [borsball-landing](https://github.com/Getonnet/borsball-landing), [magicofnorway-forside](https://github.com/Getonnet/magicofnorway-forside), [trening-for-deg](https://github.com/Getonnet/trening-for-deg) (booking som egen side i admin) [9866-mitek-emdash](https://github.com/Getonnet/9866-mitek-emdash) (SEO-sjekk med egne hooks for blokkbaserte sider) og [9851-elektrotema](https://github.com/Getonnet/9851-elektrotema) (kit-en i `web/`).
 
 **Kom i gang:** [How-to (PDF, 7 sider)](docs/emdash-kit-how-to.pdf) – ferdige prompter (også for å gjøre et statisk nettsted om til EmDash), hva hvert nettsted setter selv (farger, logo, skrift, egne tilpasninger), sjekkliste, do's and don'ts og skjermbilder. Kilden ligger i `docs/how-to-kilde/`.
 
