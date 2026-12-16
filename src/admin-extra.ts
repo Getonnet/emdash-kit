@@ -1,7 +1,9 @@
 // Ekstra skript i EmDash-admin (settes inn av src/middleware.ts sammen med resten):
 // - bildekomprimering før opplasting (defineKit({ images }))
 // - felt for egne skript under Innstillinger → SEO (defineKit({ scripts }))
+// - «Kommer snart» under Innstillinger → Generelt
 import { kit } from "./config";
+import { COMING_SOON_DEFAULTS } from "./kommer-snart";
 
 const ADMIN = "/_emdash/admin";
 
@@ -152,6 +154,82 @@ add();
 })();
 </script>`;
 
+// Innstillinger → Generelt: «Kommer snart» (bare administratorer). Bryteren lagres med en gang; overskriften og
+// underteksten med «Lagre tekstene». Tomme felt gir standardtekstene (plassholderne). Se src/kommer-snart.ts.
+const comingSoonPanel = `<script>
+(() => {
+const DEF = ${JSON.stringify(COMING_SOON_DEFAULTS).replace(/</g, "\\u003c")};
+const add = () => {
+	if (location.pathname !== "${ADMIN}/settings/general" || (window.__ekUser?.role ?? 0) < 50 || document.querySelector("[data-ek=comingsoon]")) return;
+	const host = document.querySelector("main form")?.parentElement || document.querySelector("main .space-y-6, main .mt-6");
+	if (!host) return;
+	const nb = document.documentElement.lang.startsWith("nb");
+	const T = nb
+		? { h: "Kommer snart", lead: "Vis en enkel side med logoen, en overskrift og en undertekst i stedet for nettstedet. Du og andre som er logget inn, ser nettstedet som vanlig.",
+			sw: "Vis «Kommer snart»-siden", swHint: "Besøkende som ikke er logget inn, ser bare denne siden. Søkemotorene får beskjed om å komme tilbake senere.",
+			heading: "Overskrift", subtitle: "Undertekst", save: "Lagre tekstene", preview: "Forhåndsvis", loadErr: "Kunne ikke hente innstillingene.",
+			saving: "Lagrer …", saved: "Lagret. Vises innen et halvt minutt.", saveErr: "Kunne ikke lagre. Prøv igjen.",
+			on: "Nettstedet viser nå «Kommer snart» for besøkende.", off: "Nettstedet er åpent for alle igjen." }
+		: { h: "Coming soon", lead: "Show a simple page with the logo, a heading and a subtitle instead of the website. You and others who are signed in see the website as usual.",
+			sw: "Show the “Coming soon” page", swHint: "Visitors who are not signed in only see this page. Search engines are told to come back later.",
+			heading: "Heading", subtitle: "Subtitle", save: "Save texts", preview: "Preview", loadErr: "Could not load the settings.",
+			saving: "Saving …", saved: "Saved. Live within half a minute.", saveErr: "Could not save. Try again.",
+			on: "The website now shows “Coming soon” to visitors.", off: "The website is open to everyone again." };
+	const sec = document.createElement("section");
+	sec.setAttribute("data-ek", "comingsoon");
+	sec.className = "ek-scripts";
+	sec.innerHTML = '<div class="rounded-lg border bg-kumo-base p-6"><h2 class="text-lg font-semibold"></h2><p class="ek-scripts-lead text-sm text-kumo-subtle"></p>' +
+		'<div class="ek-cs-row"><div class="min-w-0"><div class="font-medium ek-cs-sw"></div><div class="text-sm text-kumo-subtle ek-cs-swhint"></div></div><button type="button" role="switch" class="ek-switch" aria-checked="false" disabled></button></div>' +
+		'<div class="ek-scripts-fields"><label class="ek-scripts-field"><span class="ek-scripts-label ek-cs-l1"></span><input type="text" class="ek-cs-input" disabled></label>' +
+		'<label class="ek-scripts-field"><span class="ek-scripts-label ek-cs-l2"></span><textarea rows="3" disabled></textarea></label></div>' +
+		'<div class="ek-scripts-foot"><span class="ek-scripts-status text-sm" role="status"></span><a class="ek-cs-preview" href="/?kommer-snart" target="_blank" rel="noopener"></a><button type="button" class="ek-scripts-save"></button></div></div>';
+	sec.querySelector("h2").textContent = T.h;
+	sec.querySelector(".ek-scripts-lead").textContent = T.lead;
+	sec.querySelector(".ek-cs-sw").textContent = T.sw;
+	sec.querySelector(".ek-cs-swhint").textContent = T.swHint;
+	sec.querySelector(".ek-cs-l1").textContent = T.heading;
+	sec.querySelector(".ek-cs-l2").textContent = T.subtitle;
+	sec.querySelector(".ek-cs-preview").textContent = T.preview;
+	const sw = sec.querySelector("[role=switch]");
+	sw.setAttribute("aria-label", T.sw);
+	const heading = sec.querySelector("input");
+	const subtitle = sec.querySelector("textarea");
+	heading.placeholder = DEF.heading;
+	heading.maxLength = 120;
+	subtitle.placeholder = DEF.subtitle;
+	subtitle.maxLength = 400;
+	const save = sec.querySelector(".ek-scripts-save");
+	const status = sec.querySelector(".ek-scripts-status");
+	save.textContent = T.save;
+	save.disabled = true;
+	const api = (init) => fetch("/api/innstillinger", { credentials: "same-origin", ...init }).then((r) => (r.ok ? r.json() : Promise.reject(r)));
+	const put = (comingSoon) => api({ method: "PUT", headers: { "Content-Type": "application/json", "X-EmDash-Request": "1" }, body: JSON.stringify({ comingSoon }) });
+	const fill = (d) => {
+		const c = d.comingSoon || {};
+		sw.setAttribute("aria-checked", String(!!c.on));
+		heading.value = c.heading || "";
+		subtitle.value = c.subtitle || "";
+		sw.disabled = heading.disabled = subtitle.disabled = save.disabled = false;
+	};
+	api().then(fill).catch(() => { status.textContent = T.loadErr; });
+	sw.addEventListener("click", () => {
+		const on = sw.getAttribute("aria-checked") !== "true";
+		sw.disabled = true;
+		put({ on }).then((d) => { fill(d); status.textContent = on ? T.on : T.off; }).catch(() => { sw.disabled = false; status.textContent = T.saveErr; });
+	});
+	save.addEventListener("click", () => {
+		save.disabled = true;
+		status.textContent = T.saving;
+		put({ heading: heading.value, subtitle: subtitle.value }).then((d) => { fill(d); status.textContent = T.saved; }).catch(() => { save.disabled = false; status.textContent = T.saveErr; });
+	});
+	host.append(sec);
+};
+let q = false;
+new MutationObserver(() => { if (q) return; q = true; requestAnimationFrame(() => { q = false; add(); }); }).observe(document.documentElement, { childList: true, subtree: true });
+add();
+})();
+</script>`;
+
 export const adminExtraCss = `
 .ek-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:10px;background:var(--ek-dark);color:var(--ek-dark-text);font-size:13.5px;box-shadow:0 8px 24px color-mix(in srgb,var(--ek-shadow) 22%,transparent)}
 .ek-toast[hidden]{display:none}
@@ -166,7 +244,13 @@ export const adminExtraCss = `
 .ek-scripts-status:empty{display:none}
 .ek-scripts-save{padding:9px 18px;border:0;border-radius:8px;background:var(--ek-accent);color:var(--ek-accent-text);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
 .ek-scripts-save:hover{background:var(--ek-accent-hover)}.ek-scripts-save:disabled{opacity:.6;cursor:wait}
-@media(max-width:767px){.ek-scripts-field textarea{font-size:16px}.ek-scripts-save{flex:1 1 100%;padding:12px 18px}}
+.ek-cs-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;padding:14px 16px;border:1px solid var(--color-kumo-line,var(--ek-line));border-radius:10px}
+.ek-cs-input{width:100%;margin-top:4px;padding:9px 12px;border:1px solid var(--color-kumo-line,var(--ek-line));border-radius:8px;background:var(--color-kumo-control,var(--ek-card));color:inherit;font:inherit;font-size:14px}
+.ek-cs-input:focus{outline:2px solid var(--ek-accent);outline-offset:1px}
+[data-ek=comingsoon]{margin:0 0 40px}
+[data-ek=comingsoon] .ek-scripts-field textarea{min-height:72px;font:inherit;font-size:14px}
+.ek-cs-preview{color:var(--ek-accent-ink);font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:767px){.ek-scripts-field textarea,.ek-cs-input{font-size:16px}.ek-scripts-save{flex:1 1 100%;padding:12px 18px}}
 `;
 
-export const adminExtraJs = (kit.images ? imageScript(kit.images.maxSize, kit.images.quality) : "") + (kit.scripts ? scriptsPanel : "");
+export const adminExtraJs = (kit.images ? imageScript(kit.images.maxSize, kit.images.quality) : "") + (kit.scripts ? scriptsPanel : "") + comingSoonPanel;

@@ -6,6 +6,7 @@
 import { handleContentList } from "emdash";
 import { dict, type Lang } from "./_i18n";
 import { osloDay, visitStats } from "../../besok";
+import { comingSoon } from "../../innstillinger";
 import { accessFor, VIEW_AS_COOKIE, type Access } from "../../roller";
 import AdminSidebar from "../../components/AdminSidebar.astro";
 import { articlePath as kitArticlePath, cssVars, extraPath, hooks, kit, mode, names, type ExtraCollection } from "../../config";
@@ -60,6 +61,8 @@ const canPublish = user.role >= 30;
 const canArticles = access.tabs.includes("artikler") && user.role >= 20;
 const canMedia = access.tabs.includes("medier") && user.role >= 20;
 const canUsers = access.tabs.includes("brukere") && isAdmin;
+// «Kommer snart» er på (Innstillinger → Generelt): vises øverst for alle, så ingen glemmer at nettstedet er skjult
+const soonOn = (await comingSoon().catch(() => null))?.on === true;
 
 type Item = {
 	id: string;
@@ -180,6 +183,7 @@ main{max-width:1440px;margin:auto;padding:32px 36px 40px}
 .welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px}
 .eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-ink);font-weight:600;margin-bottom:10px}
 .eyebrow::before{content:"";width:26px;height:9px;background:linear-gradient(90deg,var(--teal),var(--petrol));clip-path:polygon(0 0,100% 62%,92% 100%)}
+.soon-note{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin:0 0 28px;padding:14px 18px;border-radius:12px;background:var(--ek-wash);color:var(--ek-ink);font-size:14.5px;line-height:1.5}.soon-links{display:flex;gap:16px}.soon-links a{color:var(--ek-accent-ink);font-weight:600;text-underline-offset:3px}
 h1{font-size:42px;line-height:1.12;letter-spacing:-.03em}h1 em{color:var(--teal-ink);font-style:normal}
 
 /* Periodevelger */
@@ -310,6 +314,13 @@ dialog{padding:24px 20px}dialog h2{font-size:25px}
 				</div>
 			</details>
 		</section>
+
+		{soonOn && (
+			<div class="soon-note" role="status">
+				<span><strong>{t.soonOn}</strong> {t.soonOnSub}</span>
+				<span class="soon-links"><a href="/?kommer-snart" target="_blank" rel="noopener">{t.soonPreview}</a>{isAdmin && <a href={`${E}/settings/general`}>{t.soonManage}</a>}</span>
+			</div>
+		)}
 
 		<section aria-labelledby="actions-heading">
 			<div class="section-head"><h2 id="actions-heading">{t.whatToDo}</h2></div>

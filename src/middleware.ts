@@ -9,7 +9,8 @@ import { defineMiddleware } from "astro:middleware";
 import { osloDay } from "./besok";
 import { allCollections, cssVars, kit, mode, names } from "./config";
 import { adminExtraCss, adminExtraJs } from "./admin-extra";
-import { autoLogoutOn } from "./innstillinger";
+import { autoLogoutOn, comingSoon } from "./innstillinger";
+import { comingSoonPage } from "./kommer-snart";
 import { accessFor, allows, SECURITY_PATH, TAB_PATHS, VIBE_CLIENT, VIEW_AS_COOKIE, type Access, type Tab } from "./roller";
 import { hasPassword } from "./passord";
 import { avatarFor, syncAvatars } from "./avatar";
@@ -1058,6 +1059,22 @@ function redirectToCanonical(url: URL): Response | null {
 	return new Response(null, { status: 301, headers: { Location: `https://${host}${url.pathname}${url.search}` } });
 }
 
+// Stier som alltid er åpne når «Kommer snart» er på: admin, API-ene, Astro sine filer og alt med filendelse
+// (bilder, skrift, CSS, favicon, robots.txt, sitemap.xml)
+function isOpenPath(pathname: string) {
+	return (
+		pathname === "/admin" ||
+		pathname.startsWith("/admin/") ||
+		pathname.startsWith("/_emdash") ||
+		pathname.startsWith("/api/") ||
+		pathname.startsWith("/_astro/") ||
+		pathname.startsWith("/_image") ||
+		pathname.startsWith("/_server-islands/") ||
+		pathname.startsWith("/.well-known/") ||
+		/\.[a-z0-9]{2,5}$/i.test(pathname)
+	);
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
 	const { pathname } = context.url;
 
@@ -1133,6 +1150,28 @@ export const onRequest = defineMiddleware(async (context, next) => {
 					status: 403,
 					headers: { "Content-Type": "application/json" },
 				});
+			}
+		}
+	}
+
+	// «Kommer snart» (Innstillinger → Generelt): besøkende som ikke er logget inn får bare kommer snart-siden.
+	// Innloggede ser nettstedet som vanlig, og kan se siden selv med ?kommer-snart. Admin, API, filer (logo, skrift,
+	// bilder) og robots.txt slipper gjennom. Svaret er 503 med Retry-After, så søkemotorene venter i stedet for å
+	// fjerne sidene, og ingenting lagres i Cloudflare-cachen mens det er på.
+	if (!isOpenPath(pathname)) {
+		const cs = await comingSoon().catch(() => null);
+		if (cs?.on) {
+			try {
+				(context as { cache?: { set?: (v: false) => void } }).cache?.set?.(false);
+			} catch {}
+			if (!context.locals.user || context.url.searchParams.has("kommer-snart")) {
+				return withHsts(
+					new Response(context.request.method === "HEAD" ? null : comingSoonPage(cs), {
+						status: 503,
+						headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "86400", "X-Robots-Tag": "noindex" },
+					}),
+					context.url.protocol,
+				);
 			}
 		}
 	}

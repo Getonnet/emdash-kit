@@ -1,5 +1,17 @@
 # Endringer
 
+## 1.14.0 – 16. des 2026
+
+Ingen endringer kreves i prosjektene.
+
+- **«Kommer snart»** under Innstillinger → Generelt (bare administratorer): en bryter som viser en enkel side med
+  logoen, en overskrift og en undertekst i stedet for nettstedet. Overskriften og underteksten kan endres (tomme felt
+  gir «Kommer snart» og «Vi jobber med en ny nettside. Kom gjerne tilbake om litt.»), og «Forhåndsvis» viser siden.
+  Innloggede ser nettstedet som vanlig, og kontrollpanelet viser at «Kommer snart» er på. Siden svarer 503 med
+  `Retry-After` og `noindex`, så søkemotorene venter i stedet for å fjerne sidene, og ingenting lagres i
+  Cloudflare-cachen mens den er på. Admin, API-ene og filer (bilder, skrift, robots.txt) er åpne som før.
+  Lagres i `<prefix>_settings` (`coming_soon`).
+
 ## 1.13.1 – 11. des 2026
 
 Ingen endringer kreves i prosjektene.

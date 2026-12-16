@@ -29,6 +29,9 @@ Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [atti
   kit-versjonen), i menyen etter Tilganger.
 - **Automatisk utlogging ved midnatt** (norsk tid), med bryter under Innstillinger → Sikkerhet.
 - **Bryter for automatisk oppdatering** under Innstillinger → Sikkerhet: slår av den daglige oppdateringen kl. 09.00.
+- **«Kommer snart»** under Innstillinger → Generelt: en bryter som viser en side med logoen, en overskrift og en
+  undertekst (begge kan endres) til besøkende som ikke er logget inn. Innloggede ser nettstedet, og kontrollpanelet
+  viser at den er på. 503 med `Retry-After`, så søkemotorene venter. `?kommer-snart` viser siden for innloggede.
 - **E-post** (invitasjoner, innloggingslenker) i prosjektets profil, alltid på norsk, via Cloudflare Email Sending.
 - **E-postlogg** (bare superadmin) på `/admin/epostlogg`: hver e-post nettstedet sender (EmDash sine og skjemaene),
   med tid, type, mottaker, emne og om den ble sendt eller feilet (med feilmeldingen fra Cloudflare). Filter for de som

@@ -92,3 +92,35 @@ export async function setCustomScripts(value: CustomScripts) {
 		.run();
 	scriptsCache = { value, at: Date.now() };
 }
+
+// «Kommer snart»: når den er på, ser besøkende som ikke er logget inn bare en enkel side med logoen, en overskrift og
+// en undertekst (src/kommer-snart.ts). Innloggede ser nettstedet som vanlig. Slås av og på under Innstillinger → Generelt.
+export type ComingSoon = { on: boolean; heading: string; subtitle: string };
+export const COMING_SOON_MAX = { heading: 120, subtitle: 400 } as const;
+const COMING_SOON_OFF: ComingSoon = { on: false, heading: "", subtitle: "" };
+
+// Leses på hver forespørsel på nettstedet: holdes i minnet et halvt minutt
+let comingSoonCache: { value: ComingSoon; at: number } | null = null;
+
+export async function comingSoon(): Promise<ComingSoon> {
+	if (comingSoonCache && Date.now() - comingSoonCache.at < 30_000) return comingSoonCache.value;
+	await ensureTable();
+	const row = await db().prepare(`SELECT value FROM ${names.settingsTable} WHERE key = ?`).bind("coming_soon").first<{ value: string }>();
+	let value = COMING_SOON_OFF;
+	try {
+		const p = row ? JSON.parse(row.value) : null;
+		if (p && typeof p === "object")
+			value = { on: p.on === true, heading: typeof p.heading === "string" ? p.heading : "", subtitle: typeof p.subtitle === "string" ? p.subtitle : "" };
+	} catch {}
+	comingSoonCache = { value, at: Date.now() };
+	return value;
+}
+
+export async function setComingSoon(value: ComingSoon) {
+	await ensureTable();
+	await db()
+		.prepare(`INSERT INTO ${names.settingsTable} (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value`)
+		.bind("coming_soon", JSON.stringify(value))
+		.run();
+	comingSoonCache = { value, at: Date.now() };
+}
