@@ -1,5 +1,10 @@
 # Endringer
 
+## 1.16.1 – 17. des 2026
+
+- **«Søk i Google»:** bare ferdige tall fra Search Console, og grafen slutter på siste dag med tall. Før så de siste
+  2–3 dagene ut som et fall til null, fordi Search Console ligger etter.
+
 ## 1.16.0 – 17. des 2026
 
 Ingen endringer kreves i prosjektene.

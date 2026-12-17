@@ -141,9 +141,11 @@ const area = pts.length ? `${line} L${pts.at(-1)![0]!.toFixed(1)} ${H - PAD} L${
 // Søkegrafen: visninger som flate, klikk som stiplet linje (hver med sin skala), samme gruppering som besøkene
 const sSeries: { label: string; end: string; impressions: number; clicks: number }[] = [];
 if (search) {
-	const b = search.daily.length > 120 ? 30 : search.daily.length > 45 ? 7 : 1;
-	for (let i = 0; i < search.daily.length; i += b) {
-		const slice = search.daily.slice(i, i + b);
+	// Grafen slutter på siste dag Search Console har tall for (ellers ser de siste dagene ut som et fall til null)
+	const days = search.daily.filter((d) => !search!.lastDay || d.day <= search!.lastDay);
+	const b = days.length > 120 ? 30 : days.length > 45 ? 7 : 1;
+	for (let i = 0; i < days.length; i += b) {
+		const slice = days.slice(i, i + b);
 		sSeries.push({ label: slice[0]!.day, end: slice.at(-1)!.day, impressions: slice.reduce((s, d) => s + d.impressions, 0), clicks: slice.reduce((s, d) => s + d.clicks, 0) });
 	}
 }
@@ -422,7 +424,7 @@ dialog{padding:24px 20px}dialog h2{font-size:25px}
 							<div class="chart-tip" aria-hidden="true" hidden><span></span><b></b></div>
 						</>}
 					</div>
-					<div class="chart-labels"><span>{dayLabel(from)}</span><span class="legend"><i class="lg-i"></i>{t.impressions}<i class="lg-c"></i>{t.clicks}</span><span>{dayLabel(to)}</span></div>
+					<div class="chart-labels"><span>{dayLabel(from)}</span><span class="legend"><i class="lg-i"></i>{t.impressions}<i class="lg-c"></i>{t.clicks}</span><span>{dayLabel(search.lastDay && search.lastDay < to ? search.lastDay : to)}</span></div>
 					<div class="kpis"><div class="kpi"><span>{t.impressions}</span><b>{num(search.impressions)}</b></div><div class="kpi"><span>{t.clicks}</span><b>{num(search.clicks)}</b></div><div class="kpi"><span>{t.position}</span><b>{search.position === null ? "–" : num(search.position)}</b></div></div>
 				</> : <>
 					<div class="ghost-chart" aria-hidden="true"></div>

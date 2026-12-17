@@ -111,11 +111,12 @@ export async function searchStats(from: string, to: string): Promise<SearchStats
 
 	// Hurtigbuffer per eiendom og periode (Cloudflare Cache API; finnes ikke i astro dev, da hentes det hver gang)
 	const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
-	const cacheKey = new Request(`https://emdash-kit.internal/gsc?site=${encodeURIComponent(site)}&from=${from}&to=${to}`);
+	const cacheKey = new Request(`https://emdash-kit.internal/gsc2?site=${encodeURIComponent(site)}&from=${from}&to=${to}`);
 	const hit = await cache?.match(cacheKey).catch(() => undefined);
 	if (hit) return (await hit.json()) as SearchStats;
 
-	const range = { startDate: from, endDate: to, type: "web", dataState: "all" };
+	// Bare ferdige tall (final): de ferske tallene for de siste dagene er ufullstendige og ser ut som et fall
+	const range = { startDate: from, endDate: to, type: "web", dataState: "final" };
 	const [byDay, total] = await Promise.all([query(site, { ...range, dimensions: ["date"], rowLimit: 1000 }), query(site, range)]);
 
 	const perDay = new Map(byDay.map((r) => [r.keys![0]!, r]));
