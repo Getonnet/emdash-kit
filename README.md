@@ -206,6 +206,13 @@ Kortet «Søk i Google» på `/admin` viser «Kommer snart» til dette er gjort 
    under `vars`: `"GSC_SITE": "sc-domain:kunde.no"` (domene-eiendom) eller `"https://kunde.no/"` (nettadresse-eiendom).
    Uten `GSC_SITE` brukes `sc-domain:<NETTSTED>`.
 
+**Uten tjenestekonto (anbefalt nå):** Google lar for tiden ikke nye tjenestekontoer legges til i Search Console
+(«email not found»). Bruk i stedet support@getonnet.no, som har tilgang til eiendommene: OAuth-klienten «emdash-sokekonsoll»
+(Desktop app, internt samtykke «GetOnNet Søkestatistikk») i Google Cloud-prosjektet getonnet-seo-tool. Last ned klientens JSON
+og kjør `node scripts/gsc-oauth.mjs <klient.json> gsc-oauth.json`, logg inn som support@getonnet.no, og legg resultatet inn med
+`wrangler secret put GSC_OAUTH < gsc-oauth.json` (slett filen etterpå). Samme `GSC_OAUTH` virker for alle nettstedene
+support@getonnet.no har tilgang til; sett bare `GSC_SITE` per nettsted.
+
 Samme tjenestekonto kan brukes for alle nettstedene. Tallene hurtigbufres i 6 timer; Search Console ligger 2–3 dager etter.
 
 ## SEO, skript og bilder i sidemalene

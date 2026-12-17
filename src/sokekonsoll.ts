@@ -1,15 +1,19 @@
 // Google Search Console på kontrollpanelet («Søk i Google»): visninger, klikk og snittposisjon per dag.
-// Hentes med en tjenestekonto (service account) fra Google Cloud, som er lagt til som bruker (begrenset holder)
-// på eiendommen i Search Console. Ingen cookies og ingen innlogging for brukerne av admin.
+// Hentes enten med en tjenestekonto (service account) fra Google Cloud, som er lagt til som bruker (begrenset holder)
+// på eiendommen i Search Console, eller med en Google-bruker som har tilgang (OAuth med refresh token). Ingen cookies
+// og ingen innlogging for brukerne av admin.
 //
-// Oppsett i prosjektet (wrangler):
-//   GSC_SERVICE_ACCOUNT  hemmelighet: hele JSON-nøkkelen til tjenestekontoen (wrangler secret put GSC_SERVICE_ACCOUNT)
+// Oppsett i prosjektet (wrangler), én av de to hemmelighetene:
+//   GSC_SERVICE_ACCOUNT  hele JSON-nøkkelen til tjenestekontoen (wrangler secret put GSC_SERVICE_ACCOUNT)
+//   GSC_OAUTH            {"client_id","client_secret","refresh_token"} for en Google-bruker med tilgang til eiendommen
+//                        (scripts/gsc-oauth.mjs i kit-en lager den). Brukes foran tjenestekontoen når begge er satt.
 //   GSC_SITE             eiendommen, f.eks. "sc-domain:kunde.no" (domene) eller "https://kunde.no/" (nettadresse).
 //                        Uten den brukes sc-domain:<NETTSTED>.
 // Svarene hurtigbufres i 6 timer (Search Console oppdateres bare et par ganger i døgnet, og ligger 2–3 dager etter).
 import { env } from "cloudflare:workers";
 
-type Env = { GSC_SERVICE_ACCOUNT?: string; GSC_SITE?: string; NETTSTED?: string };
+type Env = { GSC_SERVICE_ACCOUNT?: string; GSC_OAUTH?: string; GSC_SITE?: string; NETTSTED?: string };
+type OAuth = { client_id: string; client_secret: string; refresh_token: string };
 type Key = { client_email: string; private_key: string };
 
 export type SearchStats = {
@@ -27,7 +31,7 @@ const e = () => env as unknown as Env;
 
 /** Eiendommen i Search Console, eller null når tjenestekontoen ikke er satt opp */
 export function searchSite(): string | null {
-	if (!e().GSC_SERVICE_ACCOUNT?.trim()) return null;
+	if (!e().GSC_SERVICE_ACCOUNT?.trim() && !e().GSC_OAUTH?.trim()) return null;
 	const site = e().GSC_SITE?.trim();
 	if (site) return site;
 	const host = (e().NETTSTED ?? "").trim().toLowerCase().replace(/^www\./, "");
@@ -42,9 +46,27 @@ const b64url = (data: ArrayBuffer | string) =>
 
 let token: { value: string; exp: number } | null = null;
 
-// Tilgangsnøkkel fra Google (JWT signert med tjenestekontoens nøkkel, RS256), gjenbrukes til den nesten er utløpt
+// Tilgangsnøkkel fra Google, gjenbrukes til den nesten er utløpt
 async function accessToken(): Promise<string> {
 	if (token && token.exp > Date.now() + 60_000) return token.value;
+	const oauth = e().GSC_OAUTH?.trim();
+	const res = oauth ? await fromRefreshToken(JSON.parse(oauth) as OAuth) : await fromServiceAccount();
+	if (!res.ok) throw new Error(`Google-innlogging feilet (${res.status}): ${await res.text()}`);
+	const body = (await res.json()) as { access_token: string; expires_in: number };
+	token = { value: body.access_token, exp: Date.now() + body.expires_in * 1000 };
+	return token.value;
+}
+
+// Google-bruker: bytt refresh token mot en tilgangsnøkkel
+const fromRefreshToken = (o: OAuth) =>
+	fetch("https://oauth2.googleapis.com/token", {
+		method: "POST",
+		headers: { "content-type": "application/x-www-form-urlencoded" },
+		body: new URLSearchParams({ grant_type: "refresh_token", client_id: o.client_id, client_secret: o.client_secret, refresh_token: o.refresh_token }),
+	});
+
+// Tjenestekonto: JWT signert med nøkkelen (RS256)
+async function fromServiceAccount(): Promise<Response> {
 	const key = JSON.parse(e().GSC_SERVICE_ACCOUNT!) as Key;
 	const pem = key.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
 	const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0));
@@ -61,15 +83,11 @@ async function accessToken(): Promise<string> {
 		}),
 	);
 	const sig = b64url(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", signer, new TextEncoder().encode(`${head}.${claims}`)));
-	const res = await fetch("https://oauth2.googleapis.com/token", {
+	return fetch("https://oauth2.googleapis.com/token", {
 		method: "POST",
 		headers: { "content-type": "application/x-www-form-urlencoded" },
 		body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${head}.${claims}.${sig}` }),
 	});
-	if (!res.ok) throw new Error(`Google-innlogging feilet (${res.status}): ${await res.text()}`);
-	const body = (await res.json()) as { access_token: string; expires_in: number };
-	token = { value: body.access_token, exp: Date.now() + body.expires_in * 1000 };
-	return token.value;
 }
 
 type Row = { keys?: string[]; clicks: number; impressions: number; position: number };

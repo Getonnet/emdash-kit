@@ -1,5 +1,14 @@
 # Endringer
 
+## 1.16.0 – 17. des 2026
+
+Ingen endringer kreves i prosjektene.
+
+- **«Søk i Google» kan også hente tallene som en Google-bruker** (OAuth med refresh token) i stedet for en
+  tjenestekonto: hemmeligheten `GSC_OAUTH` med `{client_id, client_secret, refresh_token}`, laget med
+  `node scripts/gsc-oauth.mjs <OAuth-klient.json> <utfil.json>`. Går foran `GSC_SERVICE_ACCOUNT` når begge er satt.
+  Trengs fordi Google for tiden ikke lar nye tjenestekontoer legges til i Search Console («email not found»).
+
 ## 1.15.0 – 17. des 2026
 
 Ingen endringer kreves i prosjektene. Kortet viser «Kommer snart» som før til tjenestekontoen er satt opp.
