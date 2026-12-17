@@ -1,5 +1,16 @@
 # Endringer
 
+## 1.15.0 – 17. des 2026
+
+Ingen endringer kreves i prosjektene. Kortet viser «Kommer snart» som før til tjenestekontoen er satt opp.
+
+- **«Søk i Google» på kontrollpanelet med ekte tall fra Search Console**: visninger (flate) og klikk (stiplet linje)
+  per dag for perioden som er valgt, med tall når musen er over grafen, og visninger, klikk og snittposisjon under.
+  Hentes med en tjenestekonto fra Google Cloud (`GSC_SERVICE_ACCOUNT`, hele JSON-nøkkelen som hemmelighet) og
+  eiendommen i `GSC_SITE` (`sc-domain:kunde.no` eller `https://kunde.no/`; uten den brukes `sc-domain:<NETTSTED>`).
+  Svarene hurtigbufres i 6 timer. Har tjenestekontoen ikke tilgang, står det «Ikke tilgang» på kortet (og feilen i loggen).
+  Se «Søk i Google (Search Console)» i README.
+
 ## 1.14.0 – 16. des 2026
 
 Ingen endringer kreves i prosjektene.

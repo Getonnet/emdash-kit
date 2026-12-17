@@ -39,6 +39,7 @@ Brukes av: [getonnet-emdash](https://github.com/Getonnet/getonnet-emdash), [atti
   egne e-poster sendes med `sendEmail` for å komme med i loggen, se «E-post fra prosjektet» under.
 - **Innlogging med e-postlenke**: knapper til Gmail, Outlook og iCloud Mail, riktig tjeneste først.
 - **Besøksteller** uten cookies (roboter, skript og innloggede teller ikke).
+- **Søk i Google** på kontrollpanelet: visninger, klikk og snittposisjon fra Google Search Console (når tjenestekontoen er satt opp, se under).
 - **Sikkerhet**: HSTS, hoveddomene (`NETTSTED` → 301 fra andre adresser), hurtigbuffer for bilder fra mediebiblioteket.
 - **Bildekomprimering ved opplasting**: bilder krympes i nettleseren før de lastes opp (lengste side høyst 2560 px,
   JPEG forblir JPEG, PNG/WebP blir WebP, EXIF og GPS fjernes). Virker uten Cloudflare Images. `images`
@@ -192,6 +193,20 @@ Slik slippes en ny versjon:
 3. `git commit`, `git tag -a v1.0.1 -m "v1.0.1"`, `git push --follow-tags` (taggen må være annotert (`-a`), ellers sendes den ikke med).
 
 Prosjektene får den ved neste kjøring (kl. 09.00 norsk tid), eller med en gang med «Run workflow» på «Oppdater EmDash» i prosjektet.
+
+## Søk i Google (Search Console)
+
+Kortet «Søk i Google» på `/admin` viser «Kommer snart» til dette er gjort (én gang per nettsted):
+
+1. **Google Cloud** (console.cloud.google.com, et prosjekt for GetOnNet holder): slå på «Google Search Console API»,
+   lag en tjenestekonto under IAM → Service accounts, og lag en JSON-nøkkel for den (Keys → Add key → JSON).
+2. **Search Console**: en *eier* av eiendommen legger til tjenestekontoens e-post (`…@….iam.gserviceaccount.com`)
+   under Innstillinger → Brukere og tillatelser, med tillatelsen «Begrenset». Bare eiere kan legge til brukere.
+3. **Nettstedet**: `wrangler secret put GSC_SERVICE_ACCOUNT` (lim inn hele JSON-nøkkelen), og i `wrangler.jsonc`
+   under `vars`: `"GSC_SITE": "sc-domain:kunde.no"` (domene-eiendom) eller `"https://kunde.no/"` (nettadresse-eiendom).
+   Uten `GSC_SITE` brukes `sc-domain:<NETTSTED>`.
+
+Samme tjenestekonto kan brukes for alle nettstedene. Tallene hurtigbufres i 6 timer; Search Console ligger 2–3 dager etter.
 
 ## SEO, skript og bilder i sidemalene
 

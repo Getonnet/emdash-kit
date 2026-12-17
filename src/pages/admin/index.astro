@@ -7,6 +7,7 @@ import { handleContentList } from "emdash";
 import { dict, type Lang } from "./_i18n";
 import { osloDay, visitStats } from "../../besok";
 import { comingSoon } from "../../innstillinger";
+import { searchSite, searchStats, type SearchStats } from "../../sokekonsoll";
 import { accessFor, VIEW_AS_COOKIE, type Access } from "../../roller";
 import AdminSidebar from "../../components/AdminSidebar.astro";
 import { articlePath as kitArticlePath, cssVars, extraPath, hooks, kit, mode, names, type ExtraCollection } from "../../config";
@@ -97,6 +98,14 @@ try {
 } catch (error) {
 	console.error("[admin] kunne ikke hente besøk:", error);
 }
+// Søk i Google (src/sokekonsoll.ts): tall fra Search Console når tjenestekontoen er satt opp
+const searchOn = searchSite() !== null;
+let search: SearchStats | null = null;
+try {
+	search = await searchStats(from, to);
+} catch (error) {
+	console.error("[admin] kunne ikke hente Search Console:", error);
+}
 const articlePath = (i: Item) => kitArticlePath(i.slug ?? i.id);
 const visitsOf = (i: Item) => stats.byPath.get(articlePath(i)) ?? 0;
 // Grafen viser hele perioden; snittet regnes bare fra den dagen tellingen startet
@@ -129,6 +138,23 @@ const pts = series.map((s, i) => [
 ]);
 const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x!.toFixed(1)} ${y!.toFixed(1)}`).join(" ");
 const area = pts.length ? `${line} L${pts.at(-1)![0]!.toFixed(1)} ${H - PAD} L${pts[0]![0]!.toFixed(1)} ${H - PAD} Z` : "";
+// Søkegrafen: visninger som flate, klikk som stiplet linje (hver med sin skala), samme gruppering som besøkene
+const sSeries: { label: string; end: string; impressions: number; clicks: number }[] = [];
+if (search) {
+	const b = search.daily.length > 120 ? 30 : search.daily.length > 45 ? 7 : 1;
+	for (let i = 0; i < search.daily.length; i += b) {
+		const slice = search.daily.slice(i, i + b);
+		sSeries.push({ label: slice[0]!.day, end: slice.at(-1)!.day, impressions: slice.reduce((s, d) => s + d.impressions, 0), clicks: slice.reduce((s, d) => s + d.clicks, 0) });
+	}
+}
+const xAt = (i: number, n: number) => (n === 1 ? W / 2 : PAD + (i * (W - PAD * 2)) / (n - 1));
+const yAt = (v: number, m: number) => H - PAD - (v / Math.max(1, m)) * (H - PAD * 2);
+const sMaxI = Math.max(1, ...sSeries.map((s) => s.impressions));
+const sMaxC = Math.max(1, ...sSeries.map((s) => s.clicks));
+const sPts = sSeries.map((s, i) => [xAt(i, sSeries.length), yAt(s.impressions, sMaxI)] as [number, number]);
+const sLine = sPts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+const sArea = sPts.length ? `${sLine} L${sPts.at(-1)![0].toFixed(1)} ${H - PAD} L${sPts[0]![0].toFixed(1)} ${H - PAD} Z` : "";
+const sClicks = sSeries.map((s, i) => `${i ? "L" : "M"}${xAt(i, sSeries.length).toFixed(1)} ${yAt(s.clicks, sMaxC).toFixed(1)}`).join(" ");
 const dayLabel = (d: string) => new Intl.DateTimeFormat(t.locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
 const num = (v: number) => new Intl.NumberFormat(t.locale).format(v);
 
@@ -225,6 +251,7 @@ h1{font-size:42px;line-height:1.12;letter-spacing:-.03em}h1 em{color:var(--teal-
 .chart-empty{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:var(--muted)}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}.kpi span{display:block;font-size:11.5px;color:var(--muted)}.kpi b{display:block;font-family:var(--serif);font-weight:var(--ek-heading-weight);font-size:27px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi b.small{font-family:var(--font);font-weight:600;font-size:14px;padding-top:9px}
 .kpi.ghost{border-style:dashed}.kpi.ghost b{color:var(--ek-line-strong)}
+.legend{display:flex;align-items:center;gap:6px}.legend i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ek-accent-ink);margin-left:8px}.legend i:first-child{margin-left:0}.legend .lg-c{border-top:1.5px dashed var(--ek-ink)}
 .ghost-chart{margin-top:18px;height:150px;border-radius:12px;background:repeating-linear-gradient(0deg,transparent 0 36.5px,var(--ek-grid) 36.5px 37.5px)}
 
 /* Artikler */
@@ -374,10 +401,34 @@ dialog{padding:24px 20px}dialog h2{font-size:25px}
 				</div>
 			</section>
 			<section class="panel gcard" aria-labelledby="search-heading">
-				<div class="gcard-top"><div><h3 id="search-heading">{t.searchTitle}</h3><p>{t.searchSub}</p></div><span class="soon">{t.soon}</span></div>
-				<div class="ghost-chart" aria-hidden="true"></div>
-				<div class="chart-labels"><span>{dayLabel(from)}</span><span>{dayLabel(to)}</span></div>
-				<div class="kpis"><div class="kpi ghost"><span>{t.impressions}</span><b>–</b></div><div class="kpi ghost"><span>{t.clicks}</span><b>–</b></div><div class="kpi ghost"><span>{t.position}</span><b>–</b></div></div>
+				<div class="gcard-top"><div><h3 id="search-heading">{t.searchTitle}</h3><p>{search ? t.searchSubLive(search.lastDay ? dayLabel(search.lastDay) : null) : t.searchSub}</p></div>{!search && <span class="soon">{searchOn ? t.searchError : t.soon}</span>}</div>
+				{search ? <>
+					<div class="chart" role="img" aria-label={t.searchChartLabel(periodLabel)}>
+						{search.impressions > 0 ? (
+							<svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+								<defs><linearGradient id="sfill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--ek-accent);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--ek-accent);stop-opacity:0"/></linearGradient></defs>
+								<path d={sArea} fill="url(#sfill)"/>
+								<path d={sLine} fill="none" style="stroke:var(--ek-accent-ink)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+								<path d={sClicks} fill="none" style="stroke:var(--ek-ink)" stroke-width="1.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+								{sSeries.map((s, i) => {
+									const w = (W - PAD * 2) / Math.max(1, sSeries.length - 1);
+									return <rect class="hit" x={sPts[i]![0] - w / 2} y="0" width={w} height={H} data-x={((sPts[i]![0] / W) * 100).toFixed(2)} data-y={((sPts[i]![1] / H) * 100).toFixed(2)} data-date={s.end !== s.label ? `${dayLabel(s.label)} – ${dayLabel(s.end)}` : dayLabel(s.label)} data-views={t.searchTip(num(s.impressions), num(s.clicks))} />;
+								})}
+							</svg>
+						) : <div class="chart-empty">{t.noSearch}</div>}
+						{search.impressions > 0 && <>
+							<span class="chart-guide" aria-hidden="true" hidden></span>
+							<span class="chart-dot" aria-hidden="true" hidden></span>
+							<div class="chart-tip" aria-hidden="true" hidden><span></span><b></b></div>
+						</>}
+					</div>
+					<div class="chart-labels"><span>{dayLabel(from)}</span><span class="legend"><i class="lg-i"></i>{t.impressions}<i class="lg-c"></i>{t.clicks}</span><span>{dayLabel(to)}</span></div>
+					<div class="kpis"><div class="kpi"><span>{t.impressions}</span><b>{num(search.impressions)}</b></div><div class="kpi"><span>{t.clicks}</span><b>{num(search.clicks)}</b></div><div class="kpi"><span>{t.position}</span><b>{search.position === null ? "–" : num(search.position)}</b></div></div>
+				</> : <>
+					<div class="ghost-chart" aria-hidden="true"></div>
+					<div class="chart-labels"><span>{dayLabel(from)}</span><span>{dayLabel(to)}</span></div>
+					<div class="kpis"><div class="kpi ghost"><span>{t.impressions}</span><b>–</b></div><div class="kpi ghost"><span>{t.clicks}</span><b>–</b></div><div class="kpi ghost"><span>{t.position}</span><b>–</b></div></div>
+				</>}
 			</section>
 		</div>
 
@@ -436,9 +487,9 @@ document.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("cl
 	document.querySelectorAll("tr[data-status]").forEach((r) => { all++; r.hidden = b.dataset.filter !== "all" && r.dataset.status !== b.dataset.filter; if (!r.hidden) n++; });
 	document.getElementById("row-count").textContent = showing.replace("{a}", n).replace("{b}", all);
 }));
-// Besøksgrafen: vis dato og antall for punktet musen eller fingeren er over
-const chart = document.querySelector(".chart");
-const tip = chart?.querySelector(".chart-tip"), dot = chart?.querySelector(".chart-dot"), guide = chart?.querySelector(".chart-guide");
+// Grafene (besøk og søk): vis dato og antall for punktet musen eller fingeren er over
+document.querySelectorAll(".chart").forEach((chart) => {
+const tip = chart.querySelector(".chart-tip"), dot = chart.querySelector(".chart-dot"), guide = chart.querySelector(".chart-guide");
 if (tip) {
 	const show = (r) => {
 		const x = +r.dataset.x, y = +r.dataset.y;
@@ -467,6 +518,7 @@ if (tip) {
 	chart.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide(); });
 	document.addEventListener("pointerdown", (e) => { if (!chart.contains(e.target)) hide(); });
 }
+});
 // Periodevelgeren på besøkskortet: last siden på nytt med valgt periode
 document.querySelector(".period-select select")?.addEventListener("change", (e) => e.target.form.submit());
 // Lukk nedtrekksmenyene ved klikk utenfor eller Escape
